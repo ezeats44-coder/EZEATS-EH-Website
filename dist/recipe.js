@@ -1,3 +1,4 @@
+import {importAttribution} from './import-attribution.js';
 import {SITE_URL} from './site-config.js';
 const title=document.querySelector('#recipe-title'),content=document.querySelector('#recipe-content'),status=document.querySelector('#recipe-status'),retry=document.querySelector('#recipe-retry');
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
@@ -25,11 +26,12 @@ function render(r){
  if(r.source.providerUrl){source.append(el('span',' · '),sourceLink('Provider record',r.source.providerUrl));}
  if(r.editorial)source.append(el('p',`Editorial review: ${r.editorial.reviewedAt} · ${r.editorial.reviewer}. Owner review required. Not kitchen-tested.`),el('p',r.editorial.notes));
  if(r.safety){source.append(el('p',`Cooking-temperature references checked ${r.safety.checkedAt}:`));for(const [i,url] of r.safety.sources.entries()){source.append(sourceLink(i===0?'USDA cooking temperatures':i===1?'Health Canada cooking temperatures':i===2?'USDA handling guidance':'USDA leftover storage guidance',url),el('br',''));}}
- source.append(el('p',`Licensing: ${r.source.licensingStatus}`),el('p',`Recipe verification: ${r.source.verifiedAt??'not verified'}`));content.append(source);
- content.hidden=false;status.textContent=r.id.startsWith('ezeats-user:')?'Contributor recipe · claims unverified · not kitchen-tested':r.source.ownership==='third-party'?'Development provider content. Not part of the EZEATS-owned catalog.':r.editorial?'Original EZEATS recipe · editorially reviewed draft · not kitchen-tested.':'EZEATS meal idea. Missing recipe details are clearly marked.';
+ source.append(el('p',`Licensing: ${r.source.licensingStatus}`),el('p',`Recipe verification: ${r.source.verifiedAt??'not verified'}`));if(r.source.licenseUrl==='https://creativecommons.org/licenses/by-sa/4.0/'&&r.source.provider==='Wikibooks Cookbook')content.append(importAttribution(r.source,r.source.adaptationNotes));else content.append(source);
+ content.hidden=false;status.textContent=r.id.startsWith('ezeats-user:')?'Contributor recipe · claims unverified · not kitchen-tested':r.source.provider==='Wikibooks Cookbook'?'Licensed source adaptation. Not part of the EZEATS-owned catalog.':r.source.ownership==='third-party'?'Development provider content. Not part of the EZEATS-owned catalog.':r.editorial?'Original EZEATS recipe · editorially reviewed draft · not kitchen-tested.':'EZEATS meal idea. Missing recipe details are clearly marked.';
 }
 async function load(){content.hidden=true;retry.hidden=true;status.textContent='Loading your meal…';const id=new URLSearchParams(location.search).get('id');
- if(!id||!/^(ezeats-user:[a-z0-9-]{1,88}|ezeats:[a-z0-9-]{1,80}|themealdb:\d{1,12})$/.test(id)){status.textContent='Choose a meal in the picker to see its details.';return;}
- try{const response=await fetch(`/api/${id.startsWith('ezeats-user:')?'community-recipes':'recipes'}?id=${encodeURIComponent(id)}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});const data=await response.json();if(!response.ok)throw new Error(data.error);render(data.recipe);}catch(error){status.textContent=error.name==='TimeoutError'?'Recipe loading timed out. Please try again.':error.message||'Recipe unavailable. Please try again.';retry.hidden=false;}
+ const localImport=['localhost','127.0.0.1'].includes(location.hostname)&&/^ezeats-wikibooks:[a-z0-9-]{1,80}$/.test(id||'');
+ if(!localImport&&(!id||!/^(ezeats-user:[a-z0-9-]{1,88}|ezeats:[a-z0-9-]{1,80}|themealdb:\d{1,12})$/.test(id))){status.textContent='Choose a meal in the picker to see its details.';return;}
+ try{const response=await fetch(`/api/${localImport?'local-import-recipes':id.startsWith('ezeats-user:')?'community-recipes':'recipes'}?id=${encodeURIComponent(id)}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});const data=await response.json();if(!response.ok)throw new Error(data.error);render(data.recipe);}catch(error){status.textContent=error.name==='TimeoutError'?'Recipe loading timed out. Please try again.':error.message||'Recipe unavailable. Please try again.';retry.hidden=false;}
 }
 retry.addEventListener('click',load);load();

@@ -72,3 +72,5 @@
 .skip-link:focus{transform:translateY(0)}
 textarea:focus-visible{outline:3px solid #246ad7;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.import-attribution {margin-top:2rem;padding-top:1rem;border-top:1px solid #deded8;font-size:.875rem;line-height:1.6;overflow-wrap:anywhere}.import-attribution p{margin:.4rem 0}.import-attribution a{color:#a93228;text-decoration:underline}

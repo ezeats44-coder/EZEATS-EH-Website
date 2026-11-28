@@ -10,7 +10,8 @@
     "dev:recipes": "node scripts/recipe-workspace-dev.mjs",
     "verify:recipes:browser": "node scripts/recipe-workspace-browser-fixture.mjs",
     "verify:contributors:browser": "node scripts/contributor-browser-fixture.mjs",
-    "metadata:generate": "node scripts/public-metadata.mjs"
+    "metadata:generate": "node scripts/public-metadata.mjs",
+    "dev:cookbook": "node scripts/cookbook-dev.mjs"
   },
   "engines": {
     "node": "24.x"

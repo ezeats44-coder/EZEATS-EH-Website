@@ -1,0 +1,99 @@
+import {wikibooksPublishedProvider} from '../server/recipes/imports/provider.js';
+import {createCatalog} from '../server/recipes/catalog.js';
+import test,{before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {openLocalRecipeDatabase} from '../scripts/recipe-local-db.mjs';
+import {createRecipeStore} from '../server/recipes/workspace/store.js';
+import {candidates} from '../server/recipes/imports/candidates.js';
+import {validateImportSource} from '../server/recipes/imports/source.js';
+import {createImportHandler} from '../server/recipes/imports/handler.js';
+import {createOwnerRecipesHandler} from '../api/owner-recipes.js';
+import {createRecipesHandler} from '../api/recipes.js';
+import {normalizeContent,publicRecipe,WorkspaceError} from '../server/recipes/workspace/input.js';
+import {matchesRestrictions} from '../server/recipes/model.js';
+import {ownerRecipe} from './fixtures/owner-recipe.js';
+const actor={authorized:true,userId:'local-test-owner'},candidate=candidates[0],origin='http://localhost:4198';let db,store;
+before(async()=>{({db}=await openLocalRecipeDatabase());store=createRecipeStore(db,{allowWikibooks:true});});after(async()=>db?.close());
+const authOptions={allowedOrigins:()=>[origin],owners:()=>actor.userId,makeClient:()=>({authenticateRequest:async r=>({toAuth:()=>({userId:r.headers.get('authorization')==='Bearer owner'?actor.userId:'non-owner'})})})};
+const req=(method='GET',body,headers={})=>({method,url:'/api/owner-recipe-imports',query:{},headers:{authorization:'Bearer owner',origin,'content-type':'application/json',...headers},body});
+const res=()=>({code:0,headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(v){this.data=v;}});
+const latest=r=>r.revisions.at(-1).document.content;
+const change=(r,action,extra={})=>store.mutate({action,id:r.id,expectedLock:r.lock_version,...extra},actor);
+const complete=c=>({...c,preparationMinutes:10,cookingMinutes:35,totalMinutes:45,copyrightConfirmed:true,safetyEvidence:'Local test evidence only. Wash produce, use clean utensils and refrigerate leftovers promptly.',allergenEvidence:'Check all packages; cross-contact remains unknown.',adaptationNotes:c.adaptationNotes+' Local test: added estimated timing and handling review; not kitchen-tested.'});
+test('Starter has one pinned licensed source, complete quantities and steps, explicit unknown timing and no image',()=>{
+ assert.equal(candidates.length,1);const s=validateImportSource(candidate.source);assert.equal(s.revision,'4518501');assert.equal(s.license,'CC BY-SA 4.0');assert.equal(candidate.content.totalMinutes,null);assert.equal(candidate.content.estimatedCost,null);assert.deepEqual(candidate.content.dietTags,[]);assert.equal(candidate.content.copyrightConfirmed,false);assert.equal(candidate.content.imageRights.ownership,'none');assert.equal(candidate.content.ingredients.length,7);assert.equal(candidate.content.steps.length,4);
+});
+test('Source provenance rejects missing attribution, unpinned revision, unsafe URLs, unsupported license and unknown fields',()=>{
+ for(const patch of [{attribution:''},{revision:'latest'},{license:'public domain'},{revisionUrl:'https://evil.test/'},{historyUrl:'javascript:alert(1)'},{originalTitle:'<script>'},{checkedAt:'2026-02-31'},{extra:'x'}])assert.throws(()=>validateImportSource({...candidate.source,...patch}));
+});
+test('Staging and duplicate retries persist exactly one draft and append-only event',async()=>{
+ const rows=await Promise.all([store.stageImport(candidate,actor),store.stageImport(candidate,actor)]);assert.equal(rows[0].id,rows[1].id);const r=await store.get(candidate.content.id,actor);assert.equal(r.origin,'licensed-provider');assert.equal(r.provider,'Wikibooks Cookbook');assert.equal(r.latest_status,'draft');assert.equal(r.published_version,null);assert.equal(r.revisions.length,1);assert.equal(r.events.length,1);assert.equal(await store.published(r.id),null);
+});
+test('Stable page identity prevents alias duplicates and changed source revisions never silently overwrite',async()=>{
+ await assert.rejects(()=>store.stageImport({...candidate,content:{...candidate.content,id:'ezeats-wikibooks:other'}},actor),/namespace/);
+ await assert.rejects(()=>store.stageImport({...candidate,content:{...candidate.content,title:'Changed candidate'}},actor),e=>e.status===409);
+ assert.equal((await store.get(candidate.content.id,actor)).latest_version,1);
+});
+test('Normal create cannot forge imported provenance; contributor and unsigned identities denied',async()=>{
+ await assert.rejects(()=>store.mutate({action:'create',id:candidate.content.id,content:candidate.content},actor),e=>e.status===403);
+ await assert.rejects(()=>store.stageImport(candidate,{authorized:false,userId:'attacker'}),e=>e.status===403);
+ assert.throws(()=>normalizeContent(candidate.content,actor),/provenance/);
+ assert.throws(()=>normalizeContent({...ownerRecipe(),rightsBasis:'cc-by-sa-4.0'},actor),/basis/);
+});
+test('Hosted or unenabled stores cannot stage or mutate imports, even with explicit local flag',async()=>{
+ await assert.rejects(()=>createRecipeStore(db).stageImport(candidate,actor),e=>e.status===403);
+ process.env.VERCEL='1';try{await assert.rejects(()=>store.stageImport(candidate,actor),e=>e.status===403);await assert.rejects(()=>change({id:candidate.content.id,lock_version:1},'submit'),e=>e.status===403);}finally{delete process.env.VERCEL;}
+});
+test('Review gates reject incomplete timing and missing rights before allowing existing approval workflow',async()=>{
+ let r=await store.get(candidate.content.id,actor);await assert.rejects(()=>change(r,'submit'),/timing/);
+ r=await change(r,'save',{content:complete(latest(r))});r=await change(r,'submit');r=await change(r,'approve');assert.equal(await store.published(r.id),null);r=await change(r,'publish');assert.equal(r.latest_status,'published');assert.equal(r.published_version,2);
+});
+test('Public projection contains source/history/license and changes, but no private identity, notes or evidence',async()=>{
+ const p=await store.published(candidate.content.id);assert.equal(p.source.licenseUrl,candidate.source.licenseUrl);assert.equal(p.source.historyUrl,candidate.source.historyUrl);assert.equal(p.source.revision,'4518501');assert.equal(p.imageUrl,null);assert.equal(p.suitability.dietEvidence,false);assert.equal(p.suitability.status,'unverified');const raw=JSON.stringify(p);for(const field of ['local-test-owner','privateNotes','reviewNotes','attestation','safetyEvidence','submitting_account_id'])assert.ok(!raw.includes(field),field);assert.ok(p.source.adaptationNotes.includes('estimated timing'));
+});
+test('Hard exclusions cannot be relaxed for imports with unknown ingredient/allergen evidence',async()=>{
+ const p=await store.published(candidate.content.id);for(const restrictions of [{diets:['vegan']},{allergens:['Milk']},{exclude:['onion']}])assert.equal(matchesRestrictions(p,restrictions),false);
+});
+test('Published edit retains public version, source and license; new adaptations must be documented',async()=>{
+ let r=await store.get(candidate.content.id,actor),old=await store.published(r.id);await assert.rejects(()=>change(r,'save',{content:{...latest(r),title:'Changed title'}}),/adaptation notes/);
+ const c={...latest(r),title:'Local revised soup',adaptationNotes:latest(r).adaptationNotes+' Title changed in local verification.'};r=await change(r,'save',{content:c});assert.equal(r.latest_status,'pending');assert.deepEqual(await store.published(r.id),old);assert.deepEqual(r.revisions[0].document.importSource,r.revisions.at(-1).document.importSource);await assert.rejects(()=>change({...r,lock_version:r.lock_version-1},'approve'),e=>e.status===409);
+});
+test('Source credit, original title, license and image policy cannot be stripped by editor payloads',async()=>{
+ const r=await store.get(candidate.content.id,actor);for(const patch of [{author:'Me'},{sourceAttribution:'Me'},{sourceUrl:'https://evil.test'},{rightsBasis:'original-work'},{imageRights:{...latest(r).imageRights,ownership:'licensed'}},{importSource:{...candidate.source,license:'mine'}}])await assert.rejects(()=>change(r,'save',{content:{...latest(r),...patch}}));
+});
+test('Changes requested, resubmission and removal preserve audit and withdraw local public pointer',async()=>{
+ let r=await store.get(candidate.content.id,actor);r=await change(r,'request-changes',{notes:'Review wording.'});r=await change(r,'submit');r=await change(r,'approve-and-publish');assert.equal((await store.published(r.id)).title,'Local revised soup');r=await change(r,'remove',{notes:'Disposable local test complete.'});assert.equal(await store.published(r.id),null);assert.ok(r.events.some(e=>e.action==='request-changes'));assert.equal(r.events.at(-1).status,'removed');
+});
+test('First-party copyright unchanged; production recipe API still returns only original 100',async()=>{
+ assert.match(publicRecipe(normalizeContent(ownerRecipe(),actor)).source.licensingStatus,/no external reuse/);
+ const h=createRecipesHandler({env:{VERCEL:'1'},limiter:()=>true}),s=res();await h({method:'GET',url:'/api/recipes?limit=100',headers:{}},s);assert.equal(s.data.recipes.length,100);assert.ok(s.data.recipes.every(r=>r.id.startsWith('ezeats:')));const denied=res();await h({method:'GET',url:'/api/recipes?id='+candidate.content.id,headers:{}},denied);assert.equal(denied.code,400);
+});
+test('Import handler verifies Owner session and origin on every read/write; ignores claimed roles',async()=>{
+ const h=createImportHandler({store,authOptions});for(const method of ['GET','POST'])for(const headers of [{authorization:''},{authorization:'Bearer stranger'},{origin:'https://evil.test'}]){const s=res();await h(req(method,{candidate:candidate.key},headers),s);assert.ok([401,403].includes(s.code));}
+ const s=res();await h(req('POST',{candidate:candidate.key,role:'owner',userId:'forged'}),s);assert.equal(s.code,400);
+});
+test('Import API supports safe retry and rejects unreviewed sources, methods, media, query and body size',async()=>{
+ const h=createImportHandler({store,authOptions});for(const [r,code] of [[req(),200],[req('POST',{candidate:candidate.key}),200],[req('POST',{candidate:'no'}),404],[req('POST',{url:'https://en.wikibooks.org'}),400],[req('POST','{'),400],[req('POST','x'.repeat(2049)),413],[req('DELETE'),405],[req('POST',{}, {'content-type':'text/plain'}),415],[req('POST',{}, {origin:''}),403],[{...req(),url:'/api/owner-recipe-imports?candidate=a'},400]]){const s=res();await h(r,s);assert.equal(s.code,code);}
+});
+test('Import rate limit and database failures are bounded without secret details',async()=>{
+ for(const [error,code] of [[new WorkspaceError('Too many requests',429),429],[Error('postgres://SECRET'),503]]){const h=createImportHandler({store:{rateLimit:async()=>{throw error;}},authOptions}),s=res();await h(req(),s);assert.equal(s.code,code);assert.ok(!JSON.stringify(s.data).includes('SECRET'));if(code===429)assert.equal(s.headers['Retry-After'],'60');}
+});
+test('Import transaction failure rolls back record, revision and audit together',async()=>{
+ const local=await openLocalRecipeDatabase();try{const broken=createRecipeStore({query:(...a)=>local.db.query(...a),transaction:work=>local.db.transaction(tx=>work({query:(sql,args)=>{if(sql.startsWith('INSERT INTO recipe_moderation_events'))throw Error('Injected rollback');return tx.query(sql,args);}}))},{allowWikibooks:true});await assert.rejects(()=>broken.stageImport(candidate,actor),/rollback/);for(const table of ['recipe_records','recipe_revisions','recipe_moderation_events'])assert.equal((await local.db.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n,0);}finally{await local.db.close();}
+});
+test('Owner API reuses normal imported revision controls without opening public creation',async()=>{
+ const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true,betaEnabled:()=>false});const s=res();await h({...req(),url:'/api/owner-recipes?id='+candidate.content.id,query:{id:candidate.content.id}},s);assert.equal(s.code,200);assert.equal(s.data.record.origin,'licensed-provider');
+});
+test('No hosted import route or network importer; footer uses safe text and source links',async()=>{
+ await assert.rejects(()=>readFile('api/owner-recipe-imports.js'));
+ const handler=await readFile('server/recipes/imports/handler.js','utf8');assert.ok(!handler.includes('fetch('));const footer=await readFile('dist/import-attribution.js','utf8');assert.ok(footer.includes('textContent'));assert.ok(!footer.includes('innerHTML'));assert.ok(footer.includes('CC BY-SA 4.0'));
+});
+
+test('Published import provider implements neutral interface and excludes unpublished or foreign IDs',async()=>{
+ const normalized=publicRecipe(normalizeContent(complete(candidate.content),actor,new Date().toISOString(),candidate.source));
+ const provider=wikibooksPublishedProvider({published:async()=>normalized,publishedSearch:async options=>{assert.equal(options.origin,'licensed-provider');return [normalized];}});
+ assert.equal(await provider.getById('ezeats:chickpea-bowl'),null);
+ assert.equal((await createCatalog(provider)({q:'lentil',limit:3}))[0].id,candidate.content.id);
+ assert.equal((await createCatalog(provider)({diets:['vegan']})).length,0);
+});

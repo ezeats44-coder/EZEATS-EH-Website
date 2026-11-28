@@ -1,8 +1,11 @@
+import {isDeepStrictEqual} from 'node:util';
+import {validateImportSource} from '../imports/source.js';
 import {identity,normalizeContent,requireComplete,publicRecipe,WorkspaceError,text} from './input.js';
 const json=x=>JSON.stringify(x);
 const authorized=a=>{if(!a?.authorized||!a.userId)throw new WorkspaceError('Authorized owner required.',403);};
 // Both Neon and local PostgreSQL implement query(text, parameters) and transaction(callback).
-export function createRecipeStore(db){
+export function createRecipeStore(db,{allowWikibooks=false}={}){
+ const importsAllowed=()=>allowWikibooks&&!process.env.VERCEL;
  async function detail(tx,id){
   const row=(await tx.query('SELECT * FROM recipe_records WHERE id=$1 FOR SHARE',[id])).rows[0];if(!row)throw new WorkspaceError('Recipe not found.',404);
   const revisions=(await tx.query(`SELECT v.version,v.parent_version,v.document,v.created_by,v.created_at,
@@ -15,6 +18,19 @@ export function createRecipeStore(db){
  async function append(tx,id,version,action,status,actor,notes){await tx.query('INSERT INTO recipe_moderation_events(recipe_id,version,action,status,actor_account_id,private_notes) VALUES($1,$2,$3,$4,$5,$6)',[id,version,action,status,actor.userId,notes]);}
  async function revision(tx,id,version,parent,doc,actor){await tx.query('INSERT INTO recipe_revisions(recipe_id,version,parent_version,document,content_fingerprint,created_by) VALUES($1,$2,$3,$4::jsonb,$5,$6)',[id,version,parent,json(doc),doc.fingerprint,actor.userId]);}
  return {
+  async stageImport(candidate,actor){
+   authorized(actor);if(!importsAllowed())throw new WorkspaceError('Wikibooks imports are local-only and disabled here.',403);
+   const source=validateImportSource(candidate.source),id=identity(candidate.content.id);
+   if(id!=='ezeats-wikibooks:'+source.originalTitle.slice(9).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))throw new WorkspaceError('Import namespace required.');
+   const doc=normalizeContent(candidate.content,actor,new Date().toISOString(),source);
+   // Stable ID + transaction makes a retry return the existing immutable draft, never overwrite it.
+   return db.transaction(async tx=>{
+    await tx.query("INSERT INTO recipe_records(id,origin,provider,submitting_account_id,latest_version,latest_status,lock_version) VALUES($1,'licensed-provider','Wikibooks Cookbook',$2,1,'draft',1) ON CONFLICT(id) DO NOTHING",[id,actor.userId]);
+    const existing=(await tx.query('SELECT document FROM recipe_revisions WHERE recipe_id=$1 AND version=1',[id])).rows[0];
+    if(existing){if(!isDeepStrictEqual(existing.document.importSource,source)||existing.document.fingerprint!==doc.fingerprint)throw new WorkspaceError('This source already has a different staged version. Review it; do not overwrite.',409);return detail(tx,id);}
+    await revision(tx,id,1,null,doc,actor);await append(tx,id,1,'create','draft',actor,'Staged pinned Wikibooks source; Owner review required.');return detail(tx,id);
+   });
+  },
   async rateLimit(actor){authorized(actor);const r=await db.query(`INSERT INTO recipe_owner_limits(actor,window_start,operations) VALUES($1,now(),1)
    ON CONFLICT(actor) DO UPDATE SET window_start=CASE WHEN recipe_owner_limits.window_start<now()-interval '1 minute' THEN now() ELSE recipe_owner_limits.window_start END,
    operations=CASE WHEN recipe_owner_limits.window_start<now()-interval '1 minute' THEN 1 ELSE recipe_owner_limits.operations+1 END RETURNING operations`,[actor.userId]);if(r.rows[0].operations>60)throw new WorkspaceError('Too many owner operations. Retry in one minute.',429);},
@@ -36,6 +52,7 @@ export function createRecipeStore(db){
   async mutate(command,actor){authorized(actor);const {action,id,expectedLock}=command;identity(id);
    try{return await db.transaction(async tx=>{
     let row=(await tx.query('SELECT * FROM recipe_records WHERE id=$1 FOR UPDATE',[id])).rows[0];
+    if(id.startsWith('ezeats-wikibooks:')&&(!importsAllowed()||action==='create'))throw new WorkspaceError('Use the local reviewed import queue.',403);
     if(action==='create'){
      if(row)throw new WorkspaceError('Recipe ID already exists.',409);
      if(id.startsWith('ezeats-user:')!==!!actor.contributor)throw new WorkspaceError('Recipe namespace does not match the author.');
@@ -48,7 +65,9 @@ export function createRecipeStore(db){
      if(row.removed_at)throw new WorkspaceError('Removed recipes cannot be edited.',409);
      let version=row.latest_version,status=row.latest_status,published=row.published_version;
      if(action==='save'){
-      const doc=normalizeContent(command.content,actor);if(doc.content.id!==id)throw new WorkspaceError('Recipe identity cannot change.');
+      const previous=(await tx.query('SELECT document FROM recipe_revisions WHERE recipe_id=$1 AND version=$2',[id,row.latest_version])).rows[0].document;
+      const doc=normalizeContent(command.content,actor,new Date().toISOString(),previous.importSource||null);if(doc.content.id!==id)throw new WorkspaceError('Recipe identity cannot change.');
+      if(previous.importSource&&!isDeepStrictEqual(previous.content,doc.content)&&previous.content.adaptationNotes===doc.content.adaptationNotes)throw new WorkspaceError('Update adaptation notes to describe this revision.');
       version++;status=published?'pending':'draft';await revision(tx,id,version,row.latest_version,doc,actor);
      }else{
       const transitions={submit:['draft','changes-requested'],approve:['pending'],publish:['approved'],'approve-and-publish':['pending'],'request-changes':['pending','approved'],reject:['draft','pending','changes-requested','approved'],remove:['draft','pending','approved','published','changes-requested','rejected']};

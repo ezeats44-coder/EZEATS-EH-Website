@@ -53,3 +53,10 @@ See [implementation and release gates](docs/contributor-beta.md), [unpublished p
 Vercel builds run `pnpm test && pnpm check`. The same checks run in GitHub Actions with pinned pnpm 11.19.0 / Node 24. `pnpm metadata:generate` updates static recipe detail pages and the sitemap from the unchanged first-party catalog. Public URLs are generated from `dist/site-config.js`. See `docs/domain-migration.md` before deploying the domain transition.
 
 Profile requests now require the existing `RECIPE_DATABASE_URL` connection and contributor migration, including SELECT/INSERT/UPDATE privileges on `recipe_contributor_limits`. This provides shared rate limits and transaction-scoped locks for Clerk metadata writes; no profile answers are copied into Neon. Authenticated local testing must use an isolated database; never use production credentials.
+
+## Step 5 local Cookbook import queue
+
+`pnpm dev:cookbook` runs the disposable, simulated-Owner Wikibooks import/review
+sandbox. It stages one pinned, attributed CC BY-SA 4.0 source into the existing
+recipe workspace, with no live provider calls or automatic publication. Hosted
+imports remain disabled. See [scope, licensing and release gates](docs/wikibooks-import-queue.md).
