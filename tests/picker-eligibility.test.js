@@ -22,6 +22,14 @@ test('Hypothetical reviewed cost still does not enroll recipe; timing, currency,
  let r=assessPickerEligibility(copy,3);assert.equal(r.scenarios.find(s=>s.label==='60 minutes / up to USD 10').matches,true);assert.equal(r.scenarios.find(s=>s.label==='30 minutes / up to USD 20').matches,false);assert.equal(r.scenarios.find(s=>s.label==='60 minutes / up to USD 5').matches,false);assert.equal(r.eligible,false);
  copy.removed_at='2026-11-28';copy.revisions[0].document.content.currency='CAD';copy.revisions[0].document.content.heat=2;r=assessPickerEligibility(copy,3);assert.equal(r.checks.find(c=>c.key==='published').pass,false);assert.equal(r.scenarios.find(s=>s.label==='Heat ceiling 0').matches,false);assert.ok(r.scenarios.filter(s=>s.label.includes('USD')).every(s=>!s.matches));
 });
+test('Time and budget scenarios are independent of incomplete rights and never grant eligibility',()=>{
+ const copy=structuredClone(record);const c=copy.revisions[0].document.content;c.estimatedCost=5;c.totalMinutes=30;c.copyrightConfirmed=false;
+ const r=assessPickerEligibility(copy,3);
+ assert.equal(r.checks.find(x=>x.key==='complete').pass,false);
+ assert.equal(r.scenarios.find(x=>x.label==='30 minutes / up to USD 5').matches,true);
+ assert.equal(r.scenarios.find(x=>x.label==='15 minutes / up to USD 20').matches,false);
+ assert.equal(r.eligible,false);assert.equal(r.productionPickerEnabled,false);
+});
 test('Readiness report does not mutate content or disclose private evidence, IDs, or notes',()=>{
  const before=JSON.stringify(record),r=assessPickerEligibility(record,3);assert.equal(JSON.stringify(record),before);
  for(const privateValue of ['test-owner','PRIVATE DRAFT NOTE','copyrightStatement','safetyEvidence','accountId'])assert.ok(!JSON.stringify(r).includes(privateValue));
