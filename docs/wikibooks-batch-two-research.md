@@ -46,3 +46,17 @@ On 2026-11-28 Black-Eyed Peas and Kale and Atkilt Wat were staged as version 1 d
 Spicy Chickpea Soup revision 4518530 has been prepared as a seventh private candidate. It follows the source's four soup portions, chicken broth, blended chickpeas, coconut milk and salsa, with the optional garnish omitted. Preparation and cooking time are an editorial split of the source's 20-minute total. Heat depends on the salsa and packaged ingredients. Complete source history and rights, detailed duplicate review and culinary practicality remain open before approval.
 
 More leads held include Indonesian Coconut Rice, whose directions call for all coconut milk initially and later for the remaining coconut milk without stating a split. Keralan Vegetable Stew begins with pre-cooked vegetables and needs a clearly stated prerequisite and separate comparison against existing coconut curries. Mejadra's listed cup and weight equivalents conflict, and its seasoning and oil amounts are unspecified. These leads are not counted as reviewed recipes.
+
+## Twelve-candidate working batch
+
+Spicy Chickpea Soup was staged in isolated Preview as version 1 on 2026-11-28. Its Owner preview displayed attribution and license, and it remained an unpublished draft after refresh.
+
+Five further source adaptations were prepared locally as private review candidates:
+
+- Borscht, revision 4630235. Six soup portions; 70-minute editorial estimate, with source range selections and unquantified garnish omitted.
+- Bread Pudding, revision 4587408. Twelve small dessert portions; 60-minute estimated total, optional raisins omitted, egg-dish thermometer guidance added.
+- Banana Pancakes, revision 4523328. Four breakfast portions selected from the source range; 45-minute editorial estimate, self-rising flour selected, pan butter and salt measured.
+- Rice with Milk (Arroz con Leche), revision 4517890. Four dessert portions selected from the source range; 70-minute editorial estimate, source sugar quantity retained and optional garnish omitted.
+- Chinese Rice Porridge (Congee), revision 4529118. Four portions; 135-minute editorial estimate reflecting the source's long simmer. Water selected, sauce amounts measured, raw-meat variation omitted.
+
+These are draft adaptations for evaluation, not completed culinary or rights reviews. Source history and discussion, full comparison against all private drafts and current catalog, ingredient and method audit, and kitchen practicality remain to be checked. They have no copyright confirmation, cost estimate, dietary guarantees, publication authorization or picker approval. Several exceed the current picker time limit. Dessert and side portions must not be represented as complete meals. New drafts have not been staged in hosted Preview yet.
