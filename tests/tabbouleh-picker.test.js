@@ -56,3 +56,7 @@ test('Profile API saves and reloads Tabbouleh exactly once and rejects newly res
  const call=async(method,body)=>{const r={code:0,setHeader(){},status(n){this.code=n;return this;},json(body){this.body=body;return this;}};await handler({method,headers:{authorization:'Bearer fixture'},body},r);return r;};
  try{const body={mealId:tabbouleh.id,choiceId:'tabbouleh-fixture-1'};assert.equal((await call('POST',body)).code,200);assert.equal((await call('POST',body)).code,200);assert.equal((await call('GET')).body.history.length,1);metadata.ezeatsProfile={allergies:['Wheat']};assert.equal((await call('POST',{...body,choiceId:'tabbouleh-fixture-2'})).code,400);}finally{for(const k of Object.keys(process.env))if(!(k in prior))delete process.env[k];Object.assign(process.env,prior);}
 });
+
+test('Imported picker warning uses the current meal cost rather than Soup-specific pricing',async()=>{
+ const app=await readFile('dist/app.js','utf8');assert.ok(app.includes("Estimated USD $'+Number(item.cost)+' per serving"));assert.ok(!app.includes('Estimated USD $2 per serving; prices vary.'));
+});

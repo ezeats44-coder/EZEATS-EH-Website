@@ -87,3 +87,7 @@ Picker integration adds only this exact revision/digest alongside the unchanged 
 Rollback for Tabbouleh enrollment: unset its dedicated Production picker approval and redeploy the verified source, preserving Soup's existing flag. If publication must be withdrawn, use Owner removal with a reason; retain audit history. No migration is required. Never drop tables or modify original recipes.
 
 Public Preview desktop (1265 px content width) and phone (375 px content width) verified without horizontal overflow; attribution and warning text rendered. No browser warning/error entries observed. Screenshots retained locally. Production remains unchanged.
+
+## Hosted picker check and correction
+
+Preview b44253d (ezeats-ei12ibs3m-eze-ats-eh.vercel.app) selected Tabbouleh through the real guest flow: fresh mood, no dietary exclusions, 60 minutes, USD 5 ceiling, medium heat, a little different. One reroll selected Tabbouleh. Acceptance exposed all ingredients and its correct detail link; that link opened the exact public revision. A shared warning incorrectly hardcoded Soup's USD 2 estimate although the card correctly showed USD 3. Fixed that shared warning to use the selected meal's numeric cost; no recipe content changed. Production was not touched. The corrected Preview still needs live warning and authenticated history verification before release.
