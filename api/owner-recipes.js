@@ -1,5 +1,5 @@
 import {createImportHandler} from '../server/recipes/imports/handler.js';
-import {previewImportsEnabled} from '../server/recipes/imports/config.js';
+import {hostedImportsEnabled} from '../server/recipes/imports/config.js';
 import {observeEndpoint} from '../server/diagnostics.js';
 import {createContributorStore} from '../server/recipes/contributors/store.js';
 import {recipeDatabase} from '../server/recipes/workspace/database.js';
@@ -30,7 +30,7 @@ export function createOwnerRecipesHandler({store,authOptions,betaStore,betaEnabl
    }
    const filters=parseFilters(req.query||{});
    if(req.query?.id){if(Object.keys(req.query).length!==1)throw new WorkspaceError('Do not combine recipe ID and list filters.');return res.status(200).json({record:await db.get(identity(req.query.id),actor),...(betaEnabled()?await (betaStore||createContributorStore(recipeDatabase())).duplicates(req.query.id,actor):{})});}
-   return res.status(200).json({...await db.list(filters,actor),importsEnabled:previewImportsEnabled()});
+   return res.status(200).json({...await db.list(filters,actor),importsEnabled:hostedImportsEnabled()});
   }
   if(Object.keys(req.query||{}).length)throw new WorkspaceError('Unexpected query parameters.');
   if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))throw new WorkspaceError('Use application/json.',415);

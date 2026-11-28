@@ -53,7 +53,7 @@ export function createRecipeStore(db,{allowWikibooks=false}={}){
   async mutate(command,actor){authorized(actor);const {action,id,expectedLock}=command;identity(id);
    try{return await db.transaction(async tx=>{
     let row=(await tx.query('SELECT * FROM recipe_records WHERE id=$1 FOR UPDATE',[id])).rows[0];
-    if(id.startsWith('ezeats-wikibooks:')&&process.env.VERCEL&&['publish','approve-and-publish'].includes(action))throw new WorkspaceError('Imported recipe publication is disabled in this Preview.',403);
+    if(id.startsWith('ezeats-wikibooks:')&&process.env.VERCEL&&['publish','approve-and-publish'].includes(action))throw new WorkspaceError('Imported recipe publication is disabled.',403);
     if(id.startsWith('ezeats-wikibooks:')&&(!importsAllowed()||action==='create'))throw new WorkspaceError('Use the enabled reviewed import queue.',403);
     if(action==='create'){
      if(row)throw new WorkspaceError('Recipe ID already exists.',409);

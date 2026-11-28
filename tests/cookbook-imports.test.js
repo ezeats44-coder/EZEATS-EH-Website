@@ -99,16 +99,16 @@ test('Published import provider implements neutral interface and excludes unpubl
 });
 
  test('Preview gate allows private staging but blocks publication, including contributor-wrapper bypass attempts',async()=>{
- const saved=Object.fromEntries(['VERCEL','VERCEL_ENV','WIKIBOOKS_IMPORT_PREVIEW'].map(k=>[k,process.env[k]]));
+ const saved=Object.fromEntries(['VERCEL','VERCEL_ENV','WIKIBOOKS_IMPORTS_ENABLED'].map(k=>[k,process.env[k]]));
  const local=await openLocalRecipeDatabase();const preview=createRecipeStore(local.db,{allowWikibooks:true});
- try{process.env.VERCEL='1';process.env.VERCEL_ENV='preview';process.env.WIKIBOOKS_IMPORT_PREVIEW='true';
+ try{process.env.VERCEL='1';process.env.VERCEL_ENV='preview';process.env.WIKIBOOKS_IMPORTS_ENABLED='true';
  let r=await preview.stageImport(candidate,actor);assert.equal(r.published_version,null);
  const h=createOwnerRecipesHandler({store:preview,authOptions,enabled:()=>true,betaEnabled:()=>true,betaStore:{ownerMutate:()=>{throw Error('Wrong wrapper');},duplicates:async()=>({})}});
  const s=res();await h(req('POST',{action:'save',id:r.id,expectedLock:r.lock_version,content:complete(latest(r))}),s);assert.equal(s.code,200);r=s.data.record;
  for(const action of ['publish','approve-and-publish']){const denied=res();await h(req('POST',{action,id:r.id,expectedLock:r.lock_version}),denied);assert.equal(denied.code,403);}
  assert.equal(await preview.published(r.id),null);
- process.env.VERCEL_ENV='production';await assert.rejects(()=>preview.stageImport(candidate,actor),e=>e.status===403);const denied=res();await createImportHandler({store:preview,authOptions})(req(),denied);assert.equal(denied.code,404);
- process.env.VERCEL_ENV='preview';delete process.env.WIKIBOOKS_IMPORT_PREVIEW;await assert.rejects(()=>preview.stageImport(candidate,actor),e=>e.status===403);
+ delete process.env.WIKIBOOKS_IMPORTS_ENABLED;process.env.VERCEL_ENV='production';await assert.rejects(()=>preview.stageImport(candidate,actor),e=>e.status===403);const denied=res();await createImportHandler({store:preview,authOptions})(req(),denied);assert.equal(denied.code,404);
+ process.env.VERCEL_ENV='preview';delete process.env.WIKIBOOKS_IMPORTS_ENABLED;await assert.rejects(()=>preview.stageImport(candidate,actor),e=>e.status===403);
  }finally{for(const [k,v]of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;await local.db.close();}
  });
 
@@ -124,4 +124,20 @@ test('Import dispatch preserves Node request prototype headers',async()=>{
  const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true});
  const r=Object.assign(Object.create({get headers(){return req().headers;}}),{method:'GET',url:'/api/owner-recipes?importQueue=1',query:{importQueue:'1'}});
  const out=res();await h(r,out);assert.equal(out.code,200);assert.equal(out.data.candidates.length,1);
+});
+
+test('Production opt-in permits private drafts only; no publication, no legacy flag activation',async()=>{
+ const saved=Object.fromEntries(['VERCEL','VERCEL_ENV','WIKIBOOKS_IMPORTS_ENABLED','WIKIBOOKS_IMPORT_PREVIEW'].map(k=>[k,process.env[k]]));
+ const local=await openLocalRecipeDatabase();const dbStore=createRecipeStore(local.db,{allowWikibooks:true});
+ try{process.env.VERCEL='1';process.env.VERCEL_ENV='production';process.env.WIKIBOOKS_IMPORT_PREVIEW='true';
+ await assert.rejects(()=>dbStore.stageImport(candidate,actor),e=>e.status===403);
+ process.env.WIKIBOOKS_IMPORTS_ENABLED='true';let r=await dbStore.stageImport(candidate,actor);
+ r=await dbStore.mutate({id:r.id,action:'save',expectedLock:r.lock_version,content:complete(latest(r))},actor);
+ r=await dbStore.mutate({id:r.id,action:'submit',expectedLock:r.lock_version},actor);
+ for(const action of ['publish','approve-and-publish'])await assert.rejects(()=>dbStore.mutate({id:r.id,action,expectedLock:r.lock_version},actor),e=>e.status===403);
+ r=await dbStore.mutate({id:r.id,action:'approve',expectedLock:r.lock_version},actor);
+ await assert.rejects(()=>dbStore.mutate({id:r.id,action:'publish',expectedLock:r.lock_version},actor),e=>e.status===403);
+ assert.equal(await dbStore.published(r.id),null);
+ process.env.VERCEL_ENV='development';await assert.rejects(()=>dbStore.stageImport(candidate,actor),e=>e.status===403);
+ }finally{for(const[k,v]of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;await local.db.close();}
 });

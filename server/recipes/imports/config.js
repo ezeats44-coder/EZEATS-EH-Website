@@ -1,3 +1,3 @@
-// Hosted imports are restricted to the explicitly enabled isolated Preview.
-export const previewImportsEnabled=(env=process.env)=>env.VERCEL==='1'&&env.VERCEL_ENV==='preview'&&env.WIKIBOOKS_IMPORT_PREVIEW==='true';
-export const importsRuntimeAllowed=(env=process.env)=>!env.VERCEL||previewImportsEnabled(env);
+// Private staging only. Environment-scoped opt-in; publication is separately blocked.
+export const hostedImportsEnabled=(env=process.env)=>env.VERCEL==='1'&&['preview','production'].includes(env.VERCEL_ENV)&&env.WIKIBOOKS_IMPORTS_ENABLED==='true';
+export const importsRuntimeAllowed=(env=process.env)=>!env.VERCEL||hostedImportsEnabled(env);

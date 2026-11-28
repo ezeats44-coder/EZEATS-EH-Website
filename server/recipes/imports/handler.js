@@ -3,7 +3,7 @@ import {productionRecipeStore} from '../workspace/database.js';
 import {ownerIdentity} from '../../owner-access.js';
 import {keys,WorkspaceError} from '../workspace/input.js';
 import {candidates} from './candidates.js';
-// Per-request Owner authentication; production is denied before storage access.
+// Per-request Owner authentication; hosted staging requires explicit environment opt-in.
 export function createImportHandler({store,authOptions}={}){return async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');
  try{
@@ -13,7 +13,7 @@ export function createImportHandler({store,authOptions}={}){return async(req,res
   if(new URL(req.url,'http://localhost').search)throw new WorkspaceError('Query parameters are not supported.');
   const db=store||productionRecipeStore();if(!db)throw Error("Storage unavailable");
   const actor={authorized:true,userId:who.userId,owner:true};await db.rateLimit(actor);
-  if(req.method==='GET')return res.status(200).json({candidates:candidates.map(c=>({key:c.key,title:c.content.title,source:c.source,adaptationNotes:c.content.adaptationNotes})),previewOnly:!!process.env.VERCEL,publicationEnabled:false});
+  if(req.method==='GET')return res.status(200).json({candidates:candidates.map(c=>({key:c.key,title:c.content.title,source:c.source,adaptationNotes:c.content.adaptationNotes})),privateReviewOnly:true,publicationEnabled:false});
   if(!req.headers.origin)throw new WorkspaceError('Origin required.',403);
   if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw new WorkspaceError('Use application/json.',415);
   const raw=typeof req.body==='string'?req.body:JSON.stringify(req.body||{});if(Buffer.byteLength(raw)>2048)throw new WorkspaceError('Request too large.',413);

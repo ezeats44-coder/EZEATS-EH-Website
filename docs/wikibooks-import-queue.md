@@ -204,3 +204,24 @@ A regression fixture reproduced 503; explicit forwarding of method, headers and
 body corrects the dispatch without changing authentication. No data was staged
 or published by the failed request. Full checks are rerun before the corrected
 Preview; Production remains unchanged.
+
+## Production preparation (approval pending)
+
+The environment-scoped `WIKIBOOKS_IMPORTS_ENABLED=true` flag now permits private
+Owner staging in Preview or Production. It defaults off; the old Preview-only
+flag does not enable it. Production configuration remains unchanged until approval.
+Imported recipe publication stays blocked server-side for both publish actions in
+all hosted environments, including an approved revision. The public provider and
+picker do not include imported recipes. No automatic import runs on deployment.
+
+No migration or data transfer is required: staging uses existing recipe records,
+immutable revisions and audit events. The existing Preview soup draft must stay
+in the isolated Preview database and must not be copied into Production.
+
+After final Preview sign-in checks and explicit release approval: recheck the
+production source and database compatibility, retain the current Ready deployment
+as rollback target, enable only the import flag in Production, and release the
+exact approved source through the existing Git workflow. Verify Owner access,
+non-Owner denial, unchanged 100-recipe public catalog and publication blocking.
+Rollback restores the previous application and disables the flag; preserve any
+private Owner records rather than deleting data automatically.
