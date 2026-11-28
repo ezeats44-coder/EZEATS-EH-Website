@@ -44,3 +44,34 @@ Only this candidate manifest, focused tests and this report change. Original 100
 - Prior local verification: 257 tests passed; 100 owned summaries/static pages and 109 JS syntax checks passed; links/assets/diff passed. Credential scan found only existing literal postgres://SECRET error-redaction test fixtures, no actual credentials.
 - Follow-up source research reached the history and discussion pages successfully. Discussion contains proposals to merge duplicate tabbouleh variants; do not add another variant. Rights confirmation still requires Owner approval. Source: https://en.wikibooks.org/wiki/Cookbook_talk:Tabbouleh_II (revision 4224834).
 - Production stayed at 828ef935255cdf3f8aa7c5f3eb03101d80dd898e. No migration, environment edit, Production deployment or recipe changes.
+
+## Content completion — Preview revision 2
+
+Saved through the real Owner session on 2026-11-28T03:37:20.741Z; UI confirmed revision 2 remains draft and unpublished. No Production change.
+
+- Four side portions and 45 minutes (30 preparation/cooling + 15 cooking) are explicitly editorial estimates, not source facts or kitchen testing.
+- Original nine food quantities retained. Added 1/2 cup / approximately 120 mL water to cook the 1/4 cup bulgur. Specify quick-cooking bulgur, not raw cracked wheat; follow its package. Cook until tender, drain and cool promptly in a shallow dish before mixing.
+- Manufacturer preparation reference: https://www.bobsredmill.com/recipes/how-to-make/basic-preparation-instructions-for-bulgur — 1 volume bulgur, 2 volumes water, approximately 12 minutes simmering. This supplies grain-preparation facts, not another salad recipe; no second recipe blended.
+- Source/history/license attribution and explicit change notice retained. No images or verified diet/allergy claims. Wheat remains declared. Allow extra cooling time if necessary; no claim that lemon is a kill step.
+- Rights checkbox remains unchecked pending action-time confirmation of the CC BY-SA commitment. User separately authorized Tabbouleh-only publication and, conditional on successful checks, picker release; those actions have not happened.
+- Cost is still unknown. Retail price research is not yet a complete recipe-cost calculation; mint bunch sizing and a consistent pricing basis still need resolution.
+- Current picker integration hardcodes Red Lentil Soup's exact revision/digest in `server/recipes/imports/picker-preview.js`. Tabbouleh needs a narrow, tested additional entry and must not replace or alter Soup's approval. Publication approval and picker eligibility remain distinct gates.
+
+## Release candidate revision 4 — November 27, 2026 (Eastern)
+
+Owner confirmed CC BY-SA rights; revision 3 recorded that confirmation. Revision 4 is saved privately with USD 3 per side portion and the same ingredients/method. No other recipe is authorized by this release.
+
+Cost basis: conservative USD 12 batch allowance / 4 side portions. Reference amounts: bulgur 12 oz pack $2.54 (whole pack allocated despite using 1/4 cup); parsley bunch $1.07; half mint bunch $1.245; lemon $0.68; tomato $1.16; onion 3 lb bag $3.46 (whole bag allocated despite using one small onion); olive oil 2 fl oz at $6.12/17 fl oz = $0.72; seasoning allowance $0.20. Sum $11.075, rounded up to $12. This is an editorial allowance, not a local checkout quote; pantry package purchases, taxes and delivery can cost more. Bunch sizes vary.
+
+Retail references checked:
+- https://www.walmart.com/ip/16633701911
+- https://www.walmart.com/browse/dietary-lifestyle-shop/mediterranean-diet/976759_5004481_9198948
+- https://www.shoprite.com/sm/delivery/rsid/298/product/fresh-mint-bunch-id-00000000048965
+- https://www.walmart.com/ip/41752773
+- https://www.walmart.com/c/best-sellers/beef-steak-tomatoes-in-produce
+- https://www.walmart.com/browse/food/976759_7404240_2497056
+- https://www.walmart.com/browse/food/great-value-spices-and-seasonings/976759_976794_2002490_4053797
+
+Real Owner eligibility report for revision 4 passed completeness, timing and cost checks. Heat 0 and 15/30-minute requests excluded; 60-minute/heat 1–2 requests pass those limited checks. Vegetarian, vegan, gluten-free, dairy-free, allergy and ingredient exclusions all fail closed because suitability remains unverified. Publication and actual picker/history integration are not yet verified. The current readiness report has legacy explanatory text about the 100-only picker; it is a read-only checklist, not enrollment authorization.
+
+The branch-scoped Preview publication exception now targets only Tabbouleh II revision 4. It requires a new Preview deployment to take effect. Production settings and publication remain unchanged. Red Lentil Soup stays published; changing a future publication permission does not withdraw its existing publication.
