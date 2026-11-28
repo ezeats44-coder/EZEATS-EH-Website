@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {batchOneCandidates as sources} from '../server/recipes/imports/batch-one.js';
 import {batchOnePicker as manifest} from '../dist/wikibooks-batch-one.js';
-import {normalizeContent,requireComplete,publicRecipe} from '../server/recipes/workspace/input.js';
+import {normalizeContent,requireComplete,publicRecipe,mealTypes} from '../server/recipes/workspace/input.js';
 import {batchOneAllowed,previewPublicationAllowed,productionPublicationAllowed} from '../server/recipes/imports/config.js';
 import {previewPickerMeals} from '../server/recipes/imports/picker-preview.js';
 import {loadPickerCatalog} from '../dist/picker-preview.js';
@@ -23,7 +23,7 @@ test('Batch contains only three complete distinct reviewed adaptations and immut
  for(const [i,c] of sources.entries()){
  assert.equal(c.content.copyrightConfirmed,false);assert.throws(()=>requireComplete(c.content));
  const document=normalizeContent(reviewed(c.content),{userId:'fixture'},undefined,c.source);requireComplete(document.content);
- const r=publicRecipe(document);assert.deepEqual(r,fixtures[i]);assert.equal(createHash('sha256').update(JSON.stringify(r)).digest('hex'),manifest[i].digest);
+ const r=publicRecipe(document);assert.deepEqual(r.mealTypes,mealTypes.filter(t=>r.mealTypes.includes(t)), 'Reviewed fixture must match checkbox serialization order');assert.deepEqual(r,fixtures[i]);assert.equal(createHash('sha256').update(JSON.stringify(r)).digest('hex'),manifest[i].digest);
  assert.equal(r.time.preparationMinutes+r.time.cookingMinutes,r.time.totalMinutes);assert.ok(r.ingredients.every(i=>i.quantity&&i.unit&&i.name));assert.deepEqual(r.instructions.map(s=>s.order),[1,2,3,4]);assert.equal(r.imageUrl,null);assert.equal(r.suitability.status,'unverified');assert.deepEqual(r.dietTags,[]);assert.match(r.source.adaptationNotes,/not kitchen-tested/);assert.match(r.source.licenseUrl,/by-sa\/4.0/);assert.ok(!JSON.stringify(r).includes('privateNotes'));
  }
  assert.match(fixtures[2].description,/already hard-boiled/);assert.deepEqual(fixtures[2].knownAllergens,['Eggs','Mustard']);assert.deepEqual(fixtures[1].knownAllergens,['Sesame']);

@@ -98,8 +98,8 @@
     ],
     "cuisine": "Ethiopian-inspired",
     "mealTypes": [
-      "soup",
-      "dinner"
+      "dinner",
+      "soup"
     ],
     "difficulty": "easy",
     "dietTags": [],

@@ -3,7 +3,7 @@ export const batchOnePicker=[
   {
     "id": "ezeats-wikibooks:yetsom-shiro-ethiopian-vegan-chickpea-stew",
     "version": 2,
-    "digest": "df9213f6c0bec0ef2647500bcb77bd8214082bf9636cbfe0abad5155392e86cc",
+    "digest": "8f6caf02a72deb6bb1f14b4c7008a79318b7e07917f12ce83d03db02e7c8f5ab",
     "minutes": 45,
     "cost": 4,
     "heat": 2,
