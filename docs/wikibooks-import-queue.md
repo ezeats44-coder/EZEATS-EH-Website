@@ -195,3 +195,12 @@ boundary for local approved projections; it is not registered with the hosted ca
 A signature scan of all 18 changed/new files found no credential patterns. Neither
 `pnpm-lock.yaml`, production auth/configuration, file-based recipe data nor sources/
 changed. Local fixture process stopped; all in-memory test records discarded.
+
+## Real Owner Preview verification follow-up
+
+Owner sign-in, dashboard and catalog succeeded on 166e904. The queue returned a
+safe 503 before staging: spreading Node IncomingMessage omitted inherited headers.
+A regression fixture reproduced 503; explicit forwarding of method, headers and
+body corrects the dispatch without changing authentication. No data was staged
+or published by the failed request. Full checks are rerun before the corrected
+Preview; Production remains unchanged.

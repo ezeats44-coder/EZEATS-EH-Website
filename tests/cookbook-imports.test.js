@@ -119,3 +119,9 @@ test('Shared Owner API dispatch preserves import authentication, strict paramete
  const retry=res();await h({...base,method:'POST',body:{candidate:candidate.key}},retry);assert.equal(retry.code,200);
  for(const r of [{...base,headers:{...base.headers,authorization:''}},{...base,headers:{...base.headers,authorization:'Bearer stranger'}},{...base,query:{importQueue:'1',id:candidate.content.id}},{...base,url:base.url+'&importQueue=1'}]){const denied=res();await h(r,denied);assert.ok([400,401,403].includes(denied.code));}
 });
+
+test('Import dispatch preserves Node request prototype headers',async()=>{
+ const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true});
+ const r=Object.assign(Object.create({get headers(){return req().headers;}}),{method:'GET',url:'/api/owner-recipes?importQueue=1',query:{importQueue:'1'}});
+ const out=res();await h(r,out);assert.equal(out.code,200);assert.equal(out.data.candidates.length,1);
+});

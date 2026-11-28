@@ -12,7 +12,7 @@ export function createOwnerRecipesHandler({store,authOptions,betaStore,betaEnabl
   if(req.query?.importQueue!==undefined){
    keys(req.query,['importQueue']);
    if(req.query.importQueue!=='1'||new URL(req.url||'/', 'http://localhost').searchParams.getAll('importQueue').length!==1)throw new WorkspaceError('Invalid import queue request.');
-   return createImportHandler({store,authOptions})({...req,url:'/api/owner-recipe-imports',query:{}},res);
+   return createImportHandler({store,authOptions})({method:req.method,headers:req.headers,body:req.body,url:'/api/owner-recipe-imports',query:{}},res);
   }
   const who=await ownerIdentity(req,authOptions);if(who.status!==200)return res.status(who.status).json({error:'Sign in with an authorized owner account.'});
   if(!enabled())return res.status(503).json({error:'Recipe workspace is not enabled. No recipe data has been changed.'});
