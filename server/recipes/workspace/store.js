@@ -1,3 +1,4 @@
+import {importsRuntimeAllowed} from '../imports/config.js';
 import {isDeepStrictEqual} from 'node:util';
 import {validateImportSource} from '../imports/source.js';
 import {identity,normalizeContent,requireComplete,publicRecipe,WorkspaceError,text} from './input.js';
@@ -5,7 +6,7 @@ const json=x=>JSON.stringify(x);
 const authorized=a=>{if(!a?.authorized||!a.userId)throw new WorkspaceError('Authorized owner required.',403);};
 // Both Neon and local PostgreSQL implement query(text, parameters) and transaction(callback).
 export function createRecipeStore(db,{allowWikibooks=false}={}){
- const importsAllowed=()=>allowWikibooks&&!process.env.VERCEL;
+ const importsAllowed=()=>allowWikibooks&&importsRuntimeAllowed();
  async function detail(tx,id){
   const row=(await tx.query('SELECT * FROM recipe_records WHERE id=$1 FOR SHARE',[id])).rows[0];if(!row)throw new WorkspaceError('Recipe not found.',404);
   const revisions=(await tx.query(`SELECT v.version,v.parent_version,v.document,v.created_by,v.created_at,
@@ -19,7 +20,7 @@ export function createRecipeStore(db,{allowWikibooks=false}={}){
  async function revision(tx,id,version,parent,doc,actor){await tx.query('INSERT INTO recipe_revisions(recipe_id,version,parent_version,document,content_fingerprint,created_by) VALUES($1,$2,$3,$4::jsonb,$5,$6)',[id,version,parent,json(doc),doc.fingerprint,actor.userId]);}
  return {
   async stageImport(candidate,actor){
-   authorized(actor);if(!importsAllowed())throw new WorkspaceError('Wikibooks imports are local-only and disabled here.',403);
+   authorized(actor);if(!importsAllowed())throw new WorkspaceError('Wikibooks imports are disabled here.',403);
    const source=validateImportSource(candidate.source),id=identity(candidate.content.id);
    if(id!=='ezeats-wikibooks:'+source.originalTitle.slice(9).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))throw new WorkspaceError('Import namespace required.');
    const doc=normalizeContent(candidate.content,actor,new Date().toISOString(),source);
@@ -52,7 +53,8 @@ export function createRecipeStore(db,{allowWikibooks=false}={}){
   async mutate(command,actor){authorized(actor);const {action,id,expectedLock}=command;identity(id);
    try{return await db.transaction(async tx=>{
     let row=(await tx.query('SELECT * FROM recipe_records WHERE id=$1 FOR UPDATE',[id])).rows[0];
-    if(id.startsWith('ezeats-wikibooks:')&&(!importsAllowed()||action==='create'))throw new WorkspaceError('Use the local reviewed import queue.',403);
+    if(id.startsWith('ezeats-wikibooks:')&&process.env.VERCEL&&['publish','approve-and-publish'].includes(action))throw new WorkspaceError('Imported recipe publication is disabled in this Preview.',403);
+    if(id.startsWith('ezeats-wikibooks:')&&(!importsAllowed()||action==='create'))throw new WorkspaceError('Use the enabled reviewed import queue.',403);
     if(action==='create'){
      if(row)throw new WorkspaceError('Recipe ID already exists.',409);
      if(id.startsWith('ezeats-user:')!==!!actor.contributor)throw new WorkspaceError('Recipe namespace does not match the author.');

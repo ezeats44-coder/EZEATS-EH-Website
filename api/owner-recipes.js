@@ -1,3 +1,4 @@
+import {previewImportsEnabled} from '../server/recipes/imports/config.js';
 import {observeEndpoint} from '../server/diagnostics.js';
 import {createContributorStore} from '../server/recipes/contributors/store.js';
 import {recipeDatabase} from '../server/recipes/workspace/database.js';
@@ -23,7 +24,7 @@ export function createOwnerRecipesHandler({store,authOptions,betaStore,betaEnabl
    }
    const filters=parseFilters(req.query||{});
    if(req.query?.id){if(Object.keys(req.query).length!==1)throw new WorkspaceError('Do not combine recipe ID and list filters.');return res.status(200).json({record:await db.get(identity(req.query.id),actor),...(betaEnabled()?await (betaStore||createContributorStore(recipeDatabase())).duplicates(req.query.id,actor):{})});}
-   return res.status(200).json(await db.list(filters,actor));
+   return res.status(200).json({...await db.list(filters,actor),importsEnabled:previewImportsEnabled()});
   }
   if(Object.keys(req.query||{}).length)throw new WorkspaceError('Unexpected query parameters.');
   if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))throw new WorkspaceError('Use application/json.',415);
@@ -37,7 +38,7 @@ export function createOwnerRecipesHandler({store,authOptions,betaStore,betaEnabl
   if(['create','save'].includes(b.action)){if(!b.content)throw new WorkspaceError('Recipe content required.');}
   else if(b.content!==undefined)throw new WorkspaceError('Review decisions cannot change recipe content.');
   if(!betaEnabled()&&b.contributorMessage!==undefined)throw new WorkspaceError('Contributor beta disabled.');
-  return res.status(b.action==='create'?201:200).json({record:betaEnabled()?await (betaStore||createContributorStore(recipeDatabase())).ownerMutate(b,actor):await db.mutate(b,actor)});
+  return res.status(b.action==='create'?201:200).json({record:betaEnabled()&&!b.id.startsWith('ezeats-wikibooks:')?await (betaStore||createContributorStore(recipeDatabase())).ownerMutate(b,actor):await db.mutate(b,actor)});
  }catch(e){const status=e instanceof WorkspaceError?e.status:503;if(status===429)res.setHeader('Retry-After','60');return res.status(status).json({error:e instanceof WorkspaceError?e.message:'Recipe storage is unavailable. Reload to check the last saved version before retrying.'});}
 };}
 export default observeEndpoint('owner-recipes',createOwnerRecipesHandler());

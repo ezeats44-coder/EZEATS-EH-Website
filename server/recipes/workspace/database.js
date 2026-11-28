@@ -1,3 +1,4 @@
+import {previewImportsEnabled} from '../imports/config.js';
 import {Pool} from '@neondatabase/serverless';
 import {createRecipeStore} from './store.js';
 export function neonDatabase(pool){return {
@@ -12,6 +13,6 @@ export function recipeDatabase(){
 export function productionRecipeStore(){
  if(process.env.OWNER_RECIPES_ENABLED!=='true'||!process.env.RECIPE_DATABASE_URL)return null;
  // Dedicated recipe connection; never fall back to the production review database.
- store??=createRecipeStore(recipeDatabase());
+ store??=createRecipeStore(recipeDatabase(),{allowWikibooks:previewImportsEnabled()});
  return store;
 }

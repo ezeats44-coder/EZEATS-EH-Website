@@ -1,4 +1,43 @@
-# Step 5: Wikibooks Cookbook — local Owner import queue
+# Step 5: Wikibooks Cookbook — isolated Preview preparation
+
+## Preview update (2026-11-27)
+
+User authorized isolated Preview deployment and real Owner sign-in checks only.
+No Production deployment, recipe publication, new migration or credential changes.
+The historical local verification record below describes the initial af9eaee commit.
+
+The hosted `/api/owner-recipe-imports` route now requires verified Owner access and
+`VERCEL=1`, `VERCEL_ENV=preview`, `WIKIBOOKS_IMPORT_PREVIEW=true`. Production is
+blocked even when the import flag is accidentally enabled. The existing dedicated
+`RECIPE_DATABASE_URL` and `OWNER_RECIPES_ENABLED=true` are also required. There is
+no database fallback. Existing development Clerk and Owner allowlist remain unchanged.
+
+Use the established `codex/owner-recipe-preview` release branch, fast-forward only,
+from the clean Step 5 worktree. It already has isolated Preview-only database and
+Owner configuration. Do not copy Production settings or secrets. Existing Preview
+project: `royal-fire-77229787` (`ezeats-owner-recipes-preview`), branch
+`br-super-firefly-au2umstc`, database `neondb`. Read-only inspection confirmed all
+nine recipe/contributor tables and `contributor-beta-v1`, with zero imported records.
+No new schema, role grants or migrations are needed.
+
+The verified Owner list response advertises the queue capability. Licensed imports
+use the normal immutable Owner store directly instead of the contributor mutation
+wrapper. Contributor operations retain their existing wrapper and authorization.
+Imported `publish` and `approve-and-publish` are blocked server-side on hosted
+systems, and omitted from the Preview editor. The public recipe API and picker still
+exclude imported IDs. No external network fetch, images, public imports or automatic
+publication. Staging and private draft edits only; rights acknowledgement is not
+preselected and no editorial approval is invented.
+
+Local validation: 229 tests passed, including Preview staging, existing contributor
+wrapper integration, Production denial and direct publication bypass attempts.
+Real development Owner checks and runtime logs remain pending deployment/sign-in.
+Cleanup retains immutable audit and the private staged draft, or uses the normal
+Owner removal workflow if requested. Disable the Preview flag or restore the prior
+Preview deployment to roll back application access; never delete audit tables.
+
+## Initial local implementation record
+
 
 ## Current scope (2026-11-27)
 
