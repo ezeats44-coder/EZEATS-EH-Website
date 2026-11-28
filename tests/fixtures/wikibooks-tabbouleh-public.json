@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "ezeats-wikibooks:tabbouleh-ii",
+  "title": "Tabbouleh II",
+  "description": "A parsley and mint side salad with bulgur, tomato, onion, lemon and olive oil. Makes about four side portions; timing and yield are editorial estimates, not kitchen-tested.",
+  "servings": 4,
+  "time": {
+    "preparationMinutes": 30,
+    "cookingMinutes": 15,
+    "totalMinutes": 45
+  },
+  "ingredients": [
+    {
+      "quantity": "1/4",
+      "unit": "cup",
+      "name": "bulgur wheat",
+      "notes": "About 60 mL dry. Use quick-cooking bulgur with package directions of approximately 12–15 minutes simmering in twice its volume of water; not raw cracked wheat. Check the package label."
+    },
+    {
+      "quantity": "1",
+      "unit": "whole",
+      "name": "lemon",
+      "notes": "Juice; yield varies."
+    },
+    {
+      "quantity": "1",
+      "unit": "bunch",
+      "name": "fresh parsley",
+      "notes": "Preferably flat-leaf; wash and chop finely. Bunch weight is not specified by source."
+    },
+    {
+      "quantity": "1/2",
+      "unit": "bunch",
+      "name": "fresh mint",
+      "notes": "Wash and finely chop the leaves; bunch weight unspecified."
+    },
+    {
+      "quantity": "1",
+      "unit": "large",
+      "name": "tomato",
+      "notes": "Wash and dice."
+    },
+    {
+      "quantity": "1",
+      "unit": "small",
+      "name": "onion",
+      "notes": "Peel and chop."
+    },
+    {
+      "quantity": "1/2",
+      "unit": "teaspoon",
+      "name": "salt",
+      "notes": "About 2.5 mL; adjust to taste."
+    },
+    {
+      "quantity": "1/2",
+      "unit": "teaspoon",
+      "name": "black pepper",
+      "notes": "About 2.5 mL; may produce noticeable pepper heat."
+    },
+    {
+      "quantity": "1/4",
+      "unit": "cup",
+      "name": "olive oil",
+      "notes": "About 60 mL."
+    },
+    {
+      "quantity": "1/2",
+      "unit": "cup",
+      "name": "water",
+      "notes": "About 120 mL for cooking the bulgur; drain any excess."
+    }
+  ],
+  "instructions": [
+    {
+      "order": 1,
+      "text": "Wash hands. Put the dry bulgur and water in a small saucepan and bring to a boil. Cover, lower the heat and simmer until tender, about 12–15 minutes, following the selected quick-cooking bulgur package. Drain any excess water."
+    },
+    {
+      "order": 2,
+      "text": "Spread the cooked bulgur thinly in a clean shallow dish and refrigerate promptly to cool while you prepare the vegetables. Rinse the parsley, mint, tomato and lemon under running water. Finely chop the herbs, dice the tomato, peel and chop the onion, and juice the lemon. Allow extra cooling time if the bulgur is still warm."
+    },
+    {
+      "order": 3,
+      "text": "Combine the cooled bulgur with the lemon juice, parsley, mint, tomato, onion, salt and black pepper. Add the olive oil last and toss until evenly mixed. Divide into approximately four side portions."
+    },
+    {
+      "order": 4,
+      "text": "Serve promptly or refrigerate in a covered container. Refrigerate within 2 hours, or within 1 hour above 90 F (32 C). Lemon juice is not a substitute for safe handling."
+    }
+  ],
+  "cuisine": "Middle Eastern-inspired",
+  "mealTypes": [
+    "side",
+    "salad"
+  ],
+  "difficulty": "easy",
+  "dietTags": [],
+  "knownAllergens": [
+    "Wheat"
+  ],
+  "estimatedCost": {
+    "amount": 3,
+    "currency": "USD",
+    "basis": "per-serving estimate"
+  },
+  "imageUrl": null,
+  "source": {
+    "provider": "Wikibooks Cookbook",
+    "originalUrl": "https://en.wikibooks.org/w/index.php?title=Cookbook:Tabbouleh_II&oldid=4518078",
+    "providerUrl": "https://en.wikibooks.org/wiki/Cookbook:Tabbouleh_II",
+    "attribution": "Adapted from Cookbook:Tabbouleh II by Wikibooks contributors.",
+    "licensingStatus": "Recipe text and EZEATS adaptations: CC BY-SA 4.0.",
+    "verifiedAt": null,
+    "ownership": "third-party",
+    "originalTitle": "Cookbook:Tabbouleh II",
+    "revision": "4518078",
+    "historyUrl": "https://en.wikibooks.org/w/index.php?title=Cookbook:Tabbouleh_II&action=history",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "adaptationNotes": "EZEATS retained the source food quantities, added cooking water and replaced the lemon-only bulgur soak with package-directed cooking and cooling. Instructions were reorganized and produce-handling, refrigeration and approximate metric-volume guidance added. Four side portions and 45 minutes are editorial estimates; bunch sizes, package directions and cooling time vary. Optional extra lemon omitted. No photo used. Editorially reviewed 2026-11-27; not kitchen-tested. Revision 4 adds an estimated USD $3 per side portion, based on US retail reference prices with a conservative allowance; local prices and herb bunch sizes vary. Attribution and adaptations remain CC BY-SA 4.0.",
+    "licenseCheckedAt": "2026-11-27"
+  },
+  "suitability": {
+    "status": "unverified",
+    "ingredientsComplete": false,
+    "allergensComplete": false,
+    "dietEvidence": false
+  }
+}

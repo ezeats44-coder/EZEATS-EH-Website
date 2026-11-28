@@ -75,3 +75,15 @@ Retail references checked:
 Real Owner eligibility report for revision 4 passed completeness, timing and cost checks. Heat 0 and 15/30-minute requests excluded; 60-minute/heat 1–2 requests pass those limited checks. Vegetarian, vegan, gluten-free, dairy-free, allergy and ingredient exclusions all fail closed because suitability remains unverified. Publication and actual picker/history integration are not yet verified. The current readiness report has legacy explanatory text about the 100-only picker; it is a read-only checklist, not enrollment authorization.
 
 The branch-scoped Preview publication exception now targets only Tabbouleh II revision 4. It requires a new Preview deployment to take effect. Production settings and publication remain unchanged. Red Lentil Soup stays published; changing a future publication permission does not withdraw its existing publication.
+
+## Preview publication and picker candidate
+
+Tabbouleh II revision 4 was approved and published only in the isolated Preview using the real Owner session at 2026-11-28T03:45:10.929Z (November 27 Eastern). Public page and API returned the exact ten ingredients, four ordered directions, four side servings, 45-minute timing, USD 3 estimate, wheat warning, unverified suitability, source/history/license links and adaptation disclosure. No private notes or identities appeared.
+
+Normalized public-content SHA-256: `1e1bdb31b56e4a801a374a3d9eebaafce87828a56a17d64d0448abedd3137386`.
+
+Picker integration adds only this exact revision/digest alongside the unchanged Soup approval. Preview uses its existing testing flag; Production requires the separate `WIKIBOOKS_TABBOULEH_PICKER_PRODUCTION` exact approval. Unknown or changed content, unpublished revisions, and forged IDs remain excluded. Client admits at most two unique reviewed imports. New tests exercise all guest time/budget/heat/diet combinations, signed-in exclusions, history retries, altered content, independent production approval, client validation and provenance. 263 tests pass. Actual hosted picker/history verification remains a release gate.
+
+Rollback for Tabbouleh enrollment: unset its dedicated Production picker approval and redeploy the verified source, preserving Soup's existing flag. If publication must be withdrawn, use Owner removal with a reason; retain audit history. No migration is required. Never drop tables or modify original recipes.
+
+Public Preview desktop (1265 px content width) and phone (375 px content width) verified without horizontal overflow; attribution and warning text rendered. No browser warning/error entries observed. Screenshots retained locally. Production remains unchanged.

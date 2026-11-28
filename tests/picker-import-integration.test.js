@@ -10,7 +10,7 @@ import {createProfileHandler} from '../api/profile.js';
 import {createRecipesHandler} from '../api/recipes.js';
 const recipe=JSON.parse(await readFile('tests/fixtures/wikibooks-approved-public.json','utf8'));
 const env={VERCEL:'1',VERCEL_ENV:'preview',WIKIBOOKS_CATALOG_PREVIEW:'true',WIKIBOOKS_PICKER_PREVIEW:'true'};
-const store={published:async(id,version)=>{assert.equal(id,proposal.id);assert.equal(version,3);return recipe;}};
+const store={published:async(id,version)=>{if(id!==proposal.id)return null;assert.equal(version,3);return recipe;}};
 const extra=await previewPickerMeals(store,env),catalog=[...meals,...extra];
 test('Preview enrollment requires explicit Preview flag, published version and approved content digest',async()=>{
  assert.equal(extra.length,1);assert.equal(extra[0].cost,2);assert.equal(extra[0].diets.length,0);
