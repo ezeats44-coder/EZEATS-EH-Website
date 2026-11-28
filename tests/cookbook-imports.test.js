@@ -67,7 +67,7 @@ test('Changes requested, resubmission and removal preserve audit and withdraw lo
 });
 test('First-party copyright unchanged; production recipe API still returns only original 100',async()=>{
  assert.match(publicRecipe(normalizeContent(ownerRecipe(),actor)).source.licensingStatus,/no external reuse/);
- const h=createRecipesHandler({env:{VERCEL:'1'},limiter:()=>true}),s=res();await h({method:'GET',url:'/api/recipes?limit=100',headers:{}},s);assert.equal(s.data.recipes.length,100);assert.ok(s.data.recipes.every(r=>r.id.startsWith('ezeats:')));const denied=res();await h({method:'GET',url:'/api/recipes?id='+candidate.content.id,headers:{}},denied);assert.equal(denied.code,400);
+ const h=createRecipesHandler({env:{VERCEL:'1'},limiter:()=>true}),s=res();await h({method:'GET',url:'/api/recipes?limit=100',headers:{}},s);assert.equal(s.data.recipes.length,100);assert.ok(s.data.recipes.every(r=>r.id.startsWith('ezeats:')));const denied=res();await h({method:'GET',url:'/api/recipes?id='+candidate.content.id,headers:{}},denied);assert.equal(denied.code,403);
 });
 test('Import handler verifies Owner session and origin on every read/write; ignores claimed roles',async()=>{
  const h=createImportHandler({store,authOptions});for(const method of ['GET','POST'])for(const headers of [{authorization:''},{authorization:'Bearer stranger'},{origin:'https://evil.test'}]){const s=res();await h(req(method,{candidate:candidate.key},headers),s);assert.ok([401,403].includes(s.code));}
@@ -140,4 +140,37 @@ test('Production opt-in permits private drafts only; no publication, no legacy f
  assert.equal(await dbStore.published(r.id),null);
  process.env.VERCEL_ENV='development';await assert.rejects(()=>dbStore.stageImport(candidate,actor),e=>e.status===403);
  }finally{for(const[k,v]of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;await local.db.close();}
+});
+
+test('Preview catalog gate cannot enable imported reads in Production or local environments',async()=>{
+ for(const env of [{},{VERCEL:'1',VERCEL_ENV:'production',WIKIBOOKS_CATALOG_PREVIEW:'true'},{VERCEL:'1',VERCEL_ENV:'preview'}]){
+  const s=res();await createRecipesHandler({env})({method:'GET',url:'/api/recipes?id='+candidate.content.id,headers:{}},s);assert.equal(s.code,403);
+ }
+});
+const previewEnv={VERCEL:'1',VERCEL_ENV:'preview',WIKIBOOKS_CATALOG_PREVIEW:'true'};
+test('Preview published-only API returns normalized attributed fixtures, honors restrictions and never falls back to drafts',async()=>{
+ const p=publicRecipe(normalizeContent(complete(candidate.content),actor,new Date().toISOString(),candidate.source));
+ const provider=wikibooksPublishedProvider({published:async id=>id===p.id?p:null,publishedSearch:async()=>[p]});
+ const h=createRecipesHandler({env:previewEnv,providers:{'ezeats-wikibooks':provider}});
+ for(const [query,code,count] of [['?provider=ezeats-wikibooks',200,1],['?provider=ezeats-wikibooks&diets=vegan',200,0],['?provider=ezeats-wikibooks&allergens=Milk',200,0],['?provider=ezeats-wikibooks&exclude=onion',200,0],['?id=ezeats-wikibooks:missing',404],['?id='+p.id,200],['?provider=ezeats-wikibooks&provider=ezeats',400]]){
+  const s=res();await h({method:'GET',url:'/api/recipes'+query,headers:{}},s);assert.equal(s.code,code);if(count!==undefined)assert.equal(s.data.recipes.length,count);assert.equal(s.headers['Cache-Control'],'private, no-store');assert.ok(!JSON.stringify(s.data).includes('privateNotes'));
+ }
+ const empty=res();await createRecipesHandler({env:previewEnv,providers:{'ezeats-wikibooks':wikibooksPublishedProvider(store)}})({method:'GET',url:'/api/recipes?id='+candidate.content.id,headers:{}},empty);assert.equal(empty.code,404);
+});
+test('Preview provider timeout, database failure and malformed records fail closed',async()=>{
+ for(const getById of [async()=>{throw Error('postgres://SECRET');},()=>new Promise(()=>{}),async()=>({id:candidate.content.id})]){
+  const s=res();await createRecipesHandler({env:previewEnv,timeoutMs:5,providers:{'ezeats-wikibooks':wikibooksPublishedProvider({published:getById})}})({method:'GET',url:'/api/recipes?id='+candidate.content.id,headers:{}},s);assert.equal(s.code,503);assert.ok(!JSON.stringify(s.data).includes('SECRET'));
+ }
+});
+test('Owner-only draft detail projection excludes private data and enforces authorization, version and Preview gate',async()=>{
+ const query={id:candidate.content.id,version:'2',projection:'1'};
+ const request=(q=query,headers={})=>({...req('GET',undefined,headers),query:q,url:'/api/owner-recipes?'+new URLSearchParams(q)});
+ const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true,catalogPreview:()=>true});
+ const s=res();await h(request(),s);assert.equal(s.code,200);assert.equal(s.data.preview,true);assert.equal(s.data.recipe.id,candidate.content.id);assert.equal(s.data.recipe.source.revision,'4518501');
+ for(const field of ['privateNotes','created_by','local-test-owner','copyrightConfirmed','safetyEvidence'])assert.ok(!JSON.stringify(s.data).includes(field));
+ for(const [r,code] of [[request(query,{authorization:''}),401],[request(query,{authorization:'Bearer stranger'}),403],[request({...query,version:'0'}),400],[request({...query,version:'999999'}),404],[request({...query,userId:'forged'}),400]]){const result=res();await h(r,result);assert.equal(result.code,code);}
+ const denied=res();await createOwnerRecipesHandler({store,authOptions,enabled:()=>true,catalogPreview:()=>false})(request(),denied);assert.equal(denied.code,403);
+});
+test('Private detail page is unindexed, has no analytics and reuses safe public renderer with an explicit unpublished banner',async()=>{
+ const page=await readFile('dist/owner/recipes/preview/index.html','utf8'),js=await readFile('dist/recipe.js','utf8');assert.match(page,/noindex,nofollow/);assert.ok(!page.includes('web-analytics'));assert.match(page,/PRIVATE OWNER PREVIEW · NOT PUBLISHED/);assert.match(js,/accountReady/);assert.match(js,/projection=1/);assert.ok(!js.includes('innerHTML'));
 });

@@ -1,12 +1,12 @@
 import {createImportHandler} from '../server/recipes/imports/handler.js';
-import {hostedImportsEnabled} from '../server/recipes/imports/config.js';
+import {hostedImportsEnabled,catalogPreviewEnabled} from '../server/recipes/imports/config.js';
 import {observeEndpoint} from '../server/diagnostics.js';
 import {createContributorStore} from '../server/recipes/contributors/store.js';
 import {recipeDatabase} from '../server/recipes/workspace/database.js';
 import {ownerIdentity} from '../server/owner-access.js';
 import {productionRecipeStore} from '../server/recipes/workspace/database.js';
-import {identity,keys,parseFilters,WorkspaceError} from '../server/recipes/workspace/input.js';
-export function createOwnerRecipesHandler({store,authOptions,betaStore,betaEnabled=()=>process.env.RECIPE_CONTRIBUTOR_BETA==='true',enabled=()=>process.env.OWNER_RECIPES_ENABLED==='true'}={}){return async(req,res)=>{
+import {identity,keys,parseFilters,publicRecipe,WorkspaceError} from '../server/recipes/workspace/input.js';
+export function createOwnerRecipesHandler({store,authOptions,betaStore,catalogPreview=()=>catalogPreviewEnabled(),betaEnabled=()=>process.env.RECIPE_CONTRIBUTOR_BETA==='true',enabled=()=>process.env.OWNER_RECIPES_ENABLED==='true'}={}){return async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');
  try{
   if(req.query?.importQueue!==undefined){
@@ -23,6 +23,15 @@ export function createOwnerRecipesHandler({store,authOptions,betaStore,betaEnabl
   const queryParams=new URL(req.url||'/', 'http://localhost').searchParams;
   if([...queryParams.keys()].some(k=>queryParams.getAll(k).length>1))throw new WorkspaceError('Duplicate query parameters are not supported.');
   if(req.method==='GET'){
+   if(req.query?.projection!==undefined){
+    keys(req.query,['id','version','projection']);
+    if(!catalogPreview())throw new WorkspaceError('Private rendering Preview is disabled.',403);
+    const id=identity(req.query.id),version=String(req.query.version);
+    if(req.query.projection!=='1'||!/^ezeats-wikibooks:[a-z0-9-]{1,80}$/.test(id)||! /^[1-9]\d{0,14}$/.test(version)||!Number.isSafeInteger(Number(version)))throw new WorkspaceError('Invalid draft preview request.');
+    const revision=await db.revision(id,Number(version),actor);
+    return res.status(200).json({recipe:publicRecipe(revision.document),preview:true});
+   }
+
    if(req.query?.before!==undefined||req.query?.version!==undefined){
     const key=req.query.before!==undefined?'before':'version';keys(req.query,['id',key]);identity(req.query.id);const value=String(req.query[key]);
     if(!/^[1-9]\d{0,14}$/.test(value)||!Number.isSafeInteger(Number(value)))throw new WorkspaceError('Invalid history cursor or version.');

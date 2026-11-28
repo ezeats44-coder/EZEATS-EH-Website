@@ -1,3 +1,6 @@
+import {catalogPreviewEnabled} from '../server/recipes/imports/config.js';
+import {wikibooksPublishedProvider} from '../server/recipes/imports/provider.js';
+import {productionRecipeStore} from '../server/recipes/workspace/database.js';
 import {allergyOptions} from '../dist/allergy-screening.js';
 import {observeEndpoint} from '../server/diagnostics.js';
 import {localProvider} from '../server/recipes/local.js';
@@ -9,7 +12,7 @@ export function parseRecipeQuery(raw){
  const params=new URL(raw,'http://localhost').searchParams,keys=['id','q','provider','limit','diets','allergens','exclude'];
  for(const k of params.keys())if(!keys.includes(k)||params.getAll(k).length!==1)throw new Error('Invalid query parameter');
  const id=params.get('id'),q=params.get('q')||'',provider=params.get('provider')||id?.split(':')[0]||'ezeats';
- if(!['ezeats','themealdb'].includes(provider)||id&&(!/^(ezeats:[a-z0-9-]{1,80}|themealdb:\d{1,12})$/.test(id)||!id.startsWith(provider+':'))||q.length>80||/[\x00-\x1f]/.test(q)||id&&params.has('q'))throw new Error('Invalid recipe query');
+ if(!['ezeats','themealdb','ezeats-wikibooks'].includes(provider)||id&&(!/^(ezeats(?:-wikibooks)?:[a-z0-9-]{1,80}|themealdb:\d{1,12})$/.test(id)||!id.startsWith(provider+':'))||q.length>80||/[\x00-\x1f]/.test(q)||id&&params.has('q'))throw new Error('Invalid recipe query');
  const rawLimit=params.get('limit')||'12';if(!/^\d{1,3}$/.test(rawLimit)||+rawLimit<1||+rawLimit>100)throw new Error('Limit must be 1–100');
  const list=k=>{const raw=params.get(k);if(!raw)return [];const values=raw.split(',').map(s=>s.trim());if(values.length>10||values.some(s=>!s||s.length>60||/[\x00-\x1f]/.test(s)))throw new Error('Invalid restriction');return values;};
  const d=list('diets'),a=list('allergens'),exclude=list('exclude');if(d.some(v=>!diets.includes(v))||a.some(v=>!allergens.includes(v)))throw new Error('Unsupported restriction');
@@ -22,10 +25,11 @@ export function createRecipesHandler({env=process.env,limiter=createRecipeLimite
  res.setHeader('Cache-Control','private, no-store');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed.'});}
  let query;try{if(req.url.length>2048)throw new Error();query=parseRecipeQuery(req.url);}catch{return res.status(400).json({error:'Please check your recipe search and restrictions.'});}
+ if(query.provider==='ezeats-wikibooks'&&!catalogPreviewEnabled(env))return res.status(403).json({error:'Imported catalog reading is disabled.'});
  if(query.provider==='themealdb'&&!(env.RECIPE_THEMEALDB_DEV==='1'&&!env.VERCEL&&!env.VERCEL_ENV&&env.NODE_ENV!=='production'&&/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||'')))return res.status(403).json({error:'This provider is available only in explicitly enabled local development.'});
  if(query.provider!=='ezeats'&&!limiter()){res.setHeader('Retry-After','60');return res.status(429).json({error:'Recipe request limit reached. Try again in a minute.'});}
  try{
-  const provider=providers?.[query.provider]||(query.provider==='ezeats'?localProvider:createMealDBProvider());
+  const provider=providers?.[query.provider]||(query.provider==='ezeats'?localProvider:query.provider==='ezeats-wikibooks'?wikibooksPublishedProvider(productionRecipeStore()):createMealDBProvider());
   const recipes=await createCatalog(provider,{timeoutMs})(query);
   if(query.id&&!recipes.length)return res.status(404).json({error:'Recipe unavailable or does not meet the supplied restrictions.'});
   if(query.provider==='ezeats')res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');

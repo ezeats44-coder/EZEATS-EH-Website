@@ -30,8 +30,16 @@ function render(r){
  content.hidden=false;status.textContent=r.id.startsWith('ezeats-user:')?'Contributor recipe · claims unverified · not kitchen-tested':r.source.provider==='Wikibooks Cookbook'?'Licensed source adaptation. Not part of the EZEATS-owned catalog.':r.source.ownership==='third-party'?'Development provider content. Not part of the EZEATS-owned catalog.':r.editorial?'Original EZEATS recipe · editorially reviewed draft · not kitchen-tested.':'EZEATS meal idea. Missing recipe details are clearly marked.';
 }
 async function load(){content.hidden=true;retry.hidden=true;status.textContent='Loading your meal…';const id=new URLSearchParams(location.search).get('id');
+ const privatePreview=/^\/owner\/recipes\/preview\/?$/.test(location.pathname),version=new URLSearchParams(location.search).get('version');
  const localImport=['localhost','127.0.0.1'].includes(location.hostname)&&/^ezeats-wikibooks:[a-z0-9-]{1,80}$/.test(id||'');
- if(!localImport&&(!id||!/^(ezeats-user:[a-z0-9-]{1,88}|ezeats:[a-z0-9-]{1,80}|themealdb:\d{1,12})$/.test(id))){status.textContent='Choose a meal in the picker to see its details.';return;}
- try{const response=await fetch(`/api/${localImport?'local-import-recipes':id.startsWith('ezeats-user:')?'community-recipes':'recipes'}?id=${encodeURIComponent(id)}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});const data=await response.json();if(!response.ok)throw new Error(data.error);render(data.recipe);}catch(error){status.textContent=error.name==='TimeoutError'?'Recipe loading timed out. Please try again.':error.message||'Recipe unavailable. Please try again.';retry.hidden=false;}
+ if(!localImport&&(!id||!/^(ezeats-user:[a-z0-9-]{1,88}|ezeats-wikibooks:[a-z0-9-]{1,80}|ezeats:[a-z0-9-]{1,80}|themealdb:\d{1,12})$/.test(id))){status.textContent='Choose a meal in the picker to see its details.';return;}
+ try{
+  let headers={};
+  if(privatePreview){
+   if(!/^ezeats-wikibooks:[a-z0-9-]{1,80}$/.test(id)||! /^[1-9]\d{0,14}$/.test(version||''))throw new Error('Choose a saved import revision to preview.');
+   const {accountReady}=await import('./account-client.js');const clerk=await accountReady(),token=await clerk.session?.getToken();
+   if(!token)throw new Error('Sign in with an authorized Owner account to preview this private draft.');headers.Authorization=`Bearer ${token}`;
+  }
+  const response=await fetch(privatePreview?`/api/owner-recipes?projection=1&id=${encodeURIComponent(id)}&version=${encodeURIComponent(version)}`:`/api/${localImport?'local-import-recipes':id.startsWith('ezeats-user:')?'community-recipes':'recipes'}?id=${encodeURIComponent(id)}`,{headers,cache:'no-store',signal:AbortSignal.timeout(7000)});const data=await response.json();if(!response.ok)throw new Error(data.error);render(data.recipe);if(privatePreview)status.textContent='Private draft preview · not published. '+status.textContent;}catch(error){status.textContent=error.name==='TimeoutError'?'Recipe loading timed out. Please try again.':error.message||'Recipe unavailable. Please try again.';retry.hidden=false;}
 }
 retry.addEventListener('click',load);load();
