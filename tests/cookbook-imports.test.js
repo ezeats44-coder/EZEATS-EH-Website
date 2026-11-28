@@ -22,7 +22,7 @@ const latest=r=>r.revisions.at(-1).document.content;
 const change=(r,action,extra={})=>store.mutate({action,id:r.id,expectedLock:r.lock_version,...extra},actor);
 const complete=c=>({...c,preparationMinutes:10,cookingMinutes:35,totalMinutes:45,copyrightConfirmed:true,safetyEvidence:'Local test evidence only. Wash produce, use clean utensils and refrigerate leftovers promptly.',allergenEvidence:'Check all packages; cross-contact remains unknown.',adaptationNotes:c.adaptationNotes+' Local test: added estimated timing and handling review; not kitchen-tested.'});
 test('Starter has one pinned licensed source, complete quantities and steps, explicit unknown timing and no image',()=>{
- assert.equal(candidates.length,1);const s=validateImportSource(candidate.source);assert.equal(s.revision,'4518501');assert.equal(s.license,'CC BY-SA 4.0');assert.equal(candidate.content.totalMinutes,null);assert.equal(candidate.content.estimatedCost,null);assert.deepEqual(candidate.content.dietTags,[]);assert.equal(candidate.content.copyrightConfirmed,false);assert.equal(candidate.content.imageRights.ownership,'none');assert.equal(candidate.content.ingredients.length,7);assert.equal(candidate.content.steps.length,4);
+ assert.equal(candidates.length,2);const s=validateImportSource(candidate.source);assert.equal(s.revision,'4518501');assert.equal(s.license,'CC BY-SA 4.0');assert.equal(candidate.content.totalMinutes,null);assert.equal(candidate.content.estimatedCost,null);assert.deepEqual(candidate.content.dietTags,[]);assert.equal(candidate.content.copyrightConfirmed,false);assert.equal(candidate.content.imageRights.ownership,'none');assert.equal(candidate.content.ingredients.length,7);assert.equal(candidate.content.steps.length,4);
 });
 test('Source provenance rejects missing attribution, unpinned revision, unsafe URLs, unsupported license and unknown fields',()=>{
  for(const patch of [{attribution:''},{revision:'latest'},{license:'public domain'},{revisionUrl:'https://evil.test/'},{historyUrl:'javascript:alert(1)'},{originalTitle:'<script>'},{checkedAt:'2026-02-31'},{extra:'x'}])assert.throws(()=>validateImportSource({...candidate.source,...patch}));
@@ -115,7 +115,7 @@ test('Published import provider implements neutral interface and excludes unpubl
 test('Shared Owner API dispatch preserves import authentication, strict parameters and safe retries',async()=>{
  const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true,betaEnabled:()=>true});
  const base={...req(),url:'/api/owner-recipes?importQueue=1',query:{importQueue:'1'}};
- const s=res();await h(base,s);assert.equal(s.code,200);assert.equal(s.data.candidates.length,1);
+ const s=res();await h(base,s);assert.equal(s.code,200);assert.equal(s.data.candidates.length,2);
  const retry=res();await h({...base,method:'POST',body:{candidate:candidate.key}},retry);assert.equal(retry.code,200);
  for(const r of [{...base,headers:{...base.headers,authorization:''}},{...base,headers:{...base.headers,authorization:'Bearer stranger'}},{...base,query:{importQueue:'1',id:candidate.content.id}},{...base,url:base.url+'&importQueue=1'}]){const denied=res();await h(r,denied);assert.ok([400,401,403].includes(denied.code));}
 });
@@ -123,7 +123,7 @@ test('Shared Owner API dispatch preserves import authentication, strict paramete
 test('Import dispatch preserves Node request prototype headers',async()=>{
  const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true});
  const r=Object.assign(Object.create({get headers(){return req().headers;}}),{method:'GET',url:'/api/owner-recipes?importQueue=1',query:{importQueue:'1'}});
- const out=res();await h(r,out);assert.equal(out.code,200);assert.equal(out.data.candidates.length,1);
+ const out=res();await h(r,out);assert.equal(out.code,200);assert.equal(out.data.candidates.length,2);
 });
 
 test('Production opt-in permits private drafts only; no publication, no legacy flag activation',async()=>{
@@ -211,4 +211,28 @@ test('Production approval requires exact revision and public-content digest, ind
 
 test('Published read with an unexpected immutable version returns nothing',async()=>{
  assert.equal(await store.published(candidate.content.id,999999),null);
+});
+
+test('Tabbouleh private candidate preserves unknowns, wheat warning and attribution without safety claims',()=>{
+ const c=candidates.find(c=>c.key==='tabbouleh-ii');
+ assert.equal(validateImportSource(c.source).revision,'4518078');
+ const d=normalizeContent(c.content,actor,undefined,c.source),p=publicRecipe(d);
+ assert.equal(p.servings,null);assert.equal(p.time.totalMinutes,null);assert.equal(p.estimatedCost,null);
+ assert.equal(p.ingredients.length,9);assert.equal(p.instructions.length,4);
+ assert.deepEqual(p.knownAllergens,['Wheat']);assert.deepEqual(p.dietTags,[]);
+ assert.equal(p.suitability.status,'unverified');assert.equal(p.imageUrl,null);
+ assert.equal(c.content.copyrightConfirmed,false);
+ assert.match(p.instructions.map(s=>s.text).join(' '),/package/);
+ assert.match(p.source.attribution,/Wikibooks contributors/);
+});
+test('Tabbouleh stages idempotently, remains private and cannot use the soup publication exception',async()=>{
+ const c=candidates.find(c=>c.key==='tabbouleh-ii');
+ const a=await store.stageImport(c,actor),b=await store.stageImport(c,actor);
+ assert.equal(a.id,b.id);assert.equal(b.latest_version,1);assert.equal(b.events.length,1);
+ assert.equal(b.latest_status,'draft');assert.equal(b.published_version,null);assert.equal(await store.published(b.id),null);
+ const saved={...process.env};
+ try{process.env.VERCEL='1';process.env.VERCEL_ENV='preview';process.env.WIKIBOOKS_IMPORTS_ENABLED='true';process.env.WIKIBOOKS_CATALOG_PREVIEW='true';process.env.WIKIBOOKS_PREVIEW_PUBLICATION='ezeats-wikibooks:red-lentil-soup@3';
+ await assert.rejects(()=>change(b,'approve-and-publish'),e=>e.status===403);
+ }finally{for(const k of Object.keys(process.env))if(!(k in saved))delete process.env[k];Object.assign(process.env,saved);}
+ assert.equal(await store.published(b.id),null);
 });
