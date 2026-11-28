@@ -1,6 +1,6 @@
 # Wikibooks batch two — initial research
 
-Research in progress. No candidate below is approved, staged or published. Existing recipes remain untouched. Review rights and contributor history on the exact pinned source, complete source-to-catalog ingredient and method comparisons, resolve timing and measurements from that source without blending, and check the Owner editor serialization before moving any candidate forward. For allergens and diet, package labels and cross-contact remain unverified.
+Research in progress. No candidate below is approved or published. Two version 1 drafts are staged in isolated Preview. Existing recipes remain untouched. Review rights and contributor history on the exact pinned source, complete source-to-catalog ingredient and method comparisons, resolve timing and measurements from that source without blending, and check the Owner editor serialization before moving any candidate forward. For allergens and diet, package labels and cross-contact remain unverified.
 
 | Source candidate | Revision | Initial screening and open gates |
 | --- | --- | --- |
@@ -26,3 +26,9 @@ Chicken pieces must reach 74 C / 165 F and ground beef 71 C / 160 F, measured wi
 - https://www.canada.ca/en/public-health/services/food-safety/general-food-safety-tips.html
 
 Both drafts retain empty dietary tags and unverified suitability, no image, no estimated cost and no copyright confirmation. Neither is authorized by a publication or picker flag. The remaining candidates above are research leads only. A full comparison against private drafts, exact source history review, kitchen practicality, user-facing editor serialization, hosted Preview staging and a wider selection remain outstanding.
+
+## Further Preview review candidates
+
+Gazpacho revision 4518408 and Koshari revision 4515104 have preliminary private draft adaptations. Gazpacho uses the source's explicit 240 mL water instead of its conflicting pint value and omits unmeasured optional bread and garnish. It is described as a small side. Koshari follows the source's rice, lentils, pasta and tomato method, adds measured cooking water and seasoning, and labels four portions and 65 minutes as editorial estimates. Its 65-minute total exceeds the current 60-minute picker limit and must not be silently shortened to fit. Both need source history and rights checks, culinary review, source-to-catalog duplicate review and Owner inspection. Neither has publication or picker approval.
+
+The original two candidates were staged in the isolated Preview on 2026-11-28 as version 1 private drafts. After refresh, both remained drafts and Mapo Tofu's Owner preview rendered the source, license and instructions. This is not kitchen testing.
