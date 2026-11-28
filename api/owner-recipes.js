@@ -1,3 +1,4 @@
+import {assessPickerEligibility} from '../server/recipes/imports/eligibility.js';
 import {createImportHandler} from '../server/recipes/imports/handler.js';
 import {hostedImportsEnabled,catalogPreviewEnabled} from '../server/recipes/imports/config.js';
 import {observeEndpoint} from '../server/diagnostics.js';
@@ -23,6 +24,16 @@ export function createOwnerRecipesHandler({store,authOptions,betaStore,catalogPr
   const queryParams=new URL(req.url||'/', 'http://localhost').searchParams;
   if([...queryParams.keys()].some(k=>queryParams.getAll(k).length>1))throw new WorkspaceError('Duplicate query parameters are not supported.');
   if(req.method==='GET'){
+   if(req.query?.eligibility!==undefined){
+    keys(req.query,['id','version','eligibility']);
+    if(!catalogPreview())throw new WorkspaceError('Picker eligibility checks are Preview-only.',403);
+    const id=identity(req.query.id),version=String(req.query.version);
+    if(req.query.eligibility!=='1'||!/^ezeats-wikibooks:[a-z0-9-]{1,80}$/.test(id)||! /^[1-9]\d{0,14}$/.test(version)||!Number.isSafeInteger(Number(version)))throw new WorkspaceError('Invalid eligibility request.');
+    const record=await db.get(id,actor);
+    if(!record.revisions.some(r=>r.version===Number(version)))throw new WorkspaceError('Revision unavailable.',404);
+    return res.status(200).json(assessPickerEligibility(record,Number(version)));
+   }
+
    if(req.query?.projection!==undefined){
     keys(req.query,['id','version','projection']);
     if(!catalogPreview())throw new WorkspaceError('Private rendering Preview is disabled.',403);
