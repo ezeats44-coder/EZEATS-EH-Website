@@ -81,5 +81,16 @@ export const batchTwoCandidates=[
  allergenEvidence:'Check packaged spices and oil for allergens and cross-contact. An empty allergen list is not a safety guarantee; dietary suitability remains unverified.',
  privateNotes:'Source omits yield and total time. Four side portions, 55 minutes and measured salt are editorial estimates. The unmeasured cilantro garnish is omitted. The source suggests omitting oil for a vegan version; no such claim is carried into this draft. No cost or picker approval.'},
  'Added estimated yield and timing, a measured starting amount of salt, vegetable doneness and handling guidance; omitted unmeasured cilantro garnish.',
+ 'Pinned revision inspected; confirm source history, discussion and rights before Owner approval.'),
+ draft('spicy-chickpea-soup','Cookbook:Spicy Chickpea Soup','4518530',{
+ title:'Spicy Chickpea Soup',description:'A blended chickpea and coconut soup with salsa, ginger and garam masala. Four soup portions; timing is estimated and not kitchen-tested.',
+ servings:4,preparationMinutes:10,cookingMinutes:10,totalMinutes:20,
+ ingredients:[ingredient('32','oz','canned chickpeas','Two cans, drained; about 907 g before draining.'),ingredient('14','oz','light coconut milk','One can, about 397 g; check the label.'),ingredient('1','cup','low-sodium chicken broth','About 240 mL; check the label.'),ingredient('1/2','cup','prepared salsa','About 120 mL; heat and ingredients vary.'),ingredient('1 1/2','teaspoons','garam masala','Check the spice blend label.'),ingredient('1','teaspoon','ground ginger'),ingredient('2','tablespoons','frozen apple juice concentrate','Thaw safely in the refrigerator.'),ingredient('1/4','cup','fresh cilantro leaves','Packed; rinse under running water.')],
+ steps:['Wash hands and rinse the cilantro. Drain the chickpeas and thaw the apple juice concentrate in the refrigerator.','Blend the chickpeas, coconut milk, broth, salsa, garam masala, ginger, apple concentrate and cilantro until smooth. Work in batches if needed and follow the blender manufacturer’s fill limits.','Transfer to a saucepan and bring to a simmer over medium heat. Simmer for 4–5 minutes, stirring often, until heated through.','Divide into four soup portions and serve. Refrigerate leftovers promptly in shallow covered containers at 40 F (4 C) or below.'],
+ cuisine:'Cuisine not specified by source',mealTypes:['soup'],knownAllergens:[],moods:['bold'],heat:1,familiarity:'adventurous',
+ safetyEvidence:'Blend before heating, avoid overfilling the blender and refrigerate leftovers promptly. Follow package storage and heating directions.',
+ allergenEvidence:'Coconut milk, broth, salsa and spice blends vary. Inspect every label and cross-contact statement. An empty allergen list does not establish safety.',
+ privateNotes:'Source gives four portions and 20 minutes. A 10-minute preparation and 10-minute cooking split is editorial; not kitchen-tested. Salsa and spice heat vary. Yogurt and green onion garnish omitted. No cost estimate or picker approval.'},
+ 'Clarified can sizes, handling and estimated time split; omitted optional yogurt and green-onion garnish. Retained chicken broth and source ingredient quantities.',
  'Pinned revision inspected; confirm source history, discussion and rights before Owner approval.')
 ];
