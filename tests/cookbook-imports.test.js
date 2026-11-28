@@ -190,3 +190,21 @@ test('Exact Preview approval permits only the pinned revision; Production and re
   r=await mutate('save',{content:{...latest(r),adaptationNotes:latest(r).adaptationNotes+' Unapproved revision 4.'}});assert.equal(r.previewPublicationAllowed,false);await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);assert.deepEqual(await s.published(r.id),prior);
  }finally{for(const k of names)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];await local.db.close();}
 });
+
+test('Production approval requires exact revision and public-content digest, independent of Preview approval',async()=>{
+ const {createHash}=await import('node:crypto');
+ const names=['VERCEL','VERCEL_ENV','WIKIBOOKS_IMPORTS_ENABLED','WIKIBOOKS_CATALOG_PRODUCTION','WIKIBOOKS_PRODUCTION_PUBLICATION'],saved=Object.fromEntries(names.map(k=>[k,process.env[k]]));
+ const local=await openLocalRecipeDatabase(),s=createRecipeStore(local.db,{allowWikibooks:true});
+ try{
+  Object.assign(process.env,{VERCEL:'1',VERCEL_ENV:'production',WIKIBOOKS_IMPORTS_ENABLED:'true',WIKIBOOKS_CATALOG_PRODUCTION:'true'});
+  let r=await s.stageImport(candidate,actor);const mutate=(action,extra={})=>s.mutate({id:r.id,action,expectedLock:r.lock_version,...extra},actor);
+  r=await mutate('save',{content:complete(latest(r))});r=await mutate('submit');
+  const digest=createHash('sha256').update(JSON.stringify(publicRecipe(r.revisions.at(-1).document))).digest('hex');
+  process.env.WIKIBOOKS_PRODUCTION_PUBLICATION=r.id+'@2:'+ '0'.repeat(64);
+  await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);assert.equal(await s.published(r.id),null);
+  process.env.WIKIBOOKS_PRODUCTION_PUBLICATION=r.id+'@3:'+digest;await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);
+  process.env.WIKIBOOKS_PRODUCTION_PUBLICATION=r.id+'@2:'+digest;
+  r=await mutate('approve-and-publish');assert.equal(r.published_version,2);const p=await s.published(r.id);
+  r=await mutate('save',{content:{...latest(r),adaptationNotes:latest(r).adaptationNotes+' Unapproved change.'}});await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);assert.deepEqual(await s.published(r.id),p);
+ }finally{for(const k of names)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];await local.db.close();}
+});

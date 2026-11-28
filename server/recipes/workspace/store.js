@@ -1,4 +1,5 @@
-import {importsRuntimeAllowed,previewPublicationAllowed} from '../imports/config.js';
+import {createHash} from 'node:crypto';
+import {importsRuntimeAllowed,previewPublicationAllowed,productionPublicationAllowed,productionCatalogEnabled} from '../imports/config.js';
 import {isDeepStrictEqual} from 'node:util';
 import {validateImportSource} from '../imports/source.js';
 import {identity,normalizeContent,requireComplete,publicRecipe,WorkspaceError,text} from './input.js';
@@ -6,6 +7,7 @@ const json=x=>JSON.stringify(x);
 const authorized=a=>{if(!a?.authorized||!a.userId)throw new WorkspaceError('Authorized owner required.',403);};
 // Both Neon and local PostgreSQL implement query(text, parameters) and transaction(callback).
 export function createRecipeStore(db,{allowWikibooks=false}={}){
+ const approvedProduction=(id,version,doc)=>id.startsWith('ezeats-wikibooks:')&&productionCatalogEnabled()&&productionPublicationAllowed(id,version,createHash('sha256').update(JSON.stringify(publicRecipe(doc))).digest('hex'));
  const importsAllowed=()=>allowWikibooks&&importsRuntimeAllowed();
  async function detail(tx,id){
   const row=(await tx.query('SELECT * FROM recipe_records WHERE id=$1 FOR SHARE',[id])).rows[0];if(!row)throw new WorkspaceError('Recipe not found.',404);
@@ -13,7 +15,7 @@ export function createRecipeStore(db,{allowWikibooks=false}={}){
    (SELECT status FROM recipe_moderation_events e WHERE e.recipe_id=v.recipe_id AND e.version=v.version ORDER BY e.event_id DESC LIMIT 1) AS status
    FROM recipe_revisions v WHERE v.recipe_id=$1 AND (v.version>$2 OR v.version=$3) ORDER BY v.version`,[id,Math.max(0,row.latest_version-20),row.published_version])).rows;
   const page=await history(tx,id);
-  return {...row,revisions,...page,previewPublicationAllowed:previewPublicationAllowed(id,row.latest_version)};
+  return {...row,revisions,...page,previewPublicationAllowed:previewPublicationAllowed(id,row.latest_version)||approvedProduction(id,row.latest_version,revisions.at(-1).document)};
  }
  async function history(tx,id,before=null){const rows=(await tx.query('SELECT * FROM recipe_moderation_events WHERE recipe_id=$1 AND ($2::bigint IS NULL OR event_id<$2) ORDER BY event_id DESC LIMIT 101',[id,before])).rows;return {events:rows.slice(0,100).reverse(),nextBefore:rows.length>100?String(rows[99].event_id):null};}
  async function append(tx,id,version,action,status,actor,notes){await tx.query('INSERT INTO recipe_moderation_events(recipe_id,version,action,status,actor_account_id,private_notes) VALUES($1,$2,$3,$4,$5,$6)',[id,version,action,status,actor.userId,notes]);}
@@ -53,7 +55,10 @@ export function createRecipeStore(db,{allowWikibooks=false}={}){
   async mutate(command,actor){authorized(actor);const {action,id,expectedLock}=command;identity(id);
    try{return await db.transaction(async tx=>{
     let row=(await tx.query('SELECT * FROM recipe_records WHERE id=$1 FOR UPDATE',[id])).rows[0];
-    if(id.startsWith('ezeats-wikibooks:')&&process.env.VERCEL&&['publish','approve-and-publish'].includes(action)&&!previewPublicationAllowed(id,row?.latest_version))throw new WorkspaceError('Imported recipe publication is disabled.',403);
+    if(id.startsWith('ezeats-wikibooks:')&&process.env.VERCEL&&['publish','approve-and-publish'].includes(action)&&!previewPublicationAllowed(id,row?.latest_version)){
+     const approvedDoc=row?(await tx.query('SELECT document FROM recipe_revisions WHERE recipe_id=$1 AND version=$2',[id,row.latest_version])).rows[0]?.document:null;
+     if(!approvedDoc||!approvedProduction(id,row.latest_version,approvedDoc))throw new WorkspaceError('Imported recipe publication is disabled for this revision or content.',403);
+    }
     if(id.startsWith('ezeats-wikibooks:')&&(!importsAllowed()||action==='create'))throw new WorkspaceError('Use the enabled reviewed import queue.',403);
     if(action==='create'){
      if(row)throw new WorkspaceError('Recipe ID already exists.',409);

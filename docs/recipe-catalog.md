@@ -136,3 +136,11 @@ Future privacy disclosures must explain public author attribution versus private
 ### Foundation verification
 
 50 automated tests pass, including all previous picker/catalog/profile/review regressions. Moderation tests verify published-v1 preservation during pending edits/change requests/rejection, replacement after publication, removal, private-data projection, stale-lock conflicts, superseded revision denial, missing copyright/image rights, unknown/claimed evidence, plain-text rejection, per-request authentication, multiple allowlist entries and disabled dispatch. SQL is a reviewed design artifact and has not been executed or database-tested. No new browser flow exists in this phase.
+
+### Exact-content Production Wikibooks publication
+
+Production imported reads require `WIKIBOOKS_CATALOG_PRODUCTION=true`. Publication additionally requires `WIKIBOOKS_IMPORTS_ENABLED=true` and `WIKIBOOKS_PRODUCTION_PUBLICATION` set to `recipe-id@revision:sha256`, where the digest is SHA-256 of `JSON.stringify(publicRecipe(savedDocument))`. Record the approved Preview public JSON before release; do not hash private notes or account data. The server checks the latest immutable revision and digest while holding the recipe row lock. A new revision or different public content fails closed. Preview approval variables cannot authorize Production publication.
+
+The first approved release is Red Lentil Soup revision 3, source revision 4518501. Its approved public-content digest is `8a0ed6fd5eb9e5ed74dd12ac4c687fc7564dbf69ee1c127b57ecfd8ed8fc76dc`. Use the existing Owner submit/review/publish workflow, preserving the source, CC BY-SA 4.0 attribution and adaptation notes, unknown suitability, and no-image state. No migration or recipe fixture is required. This is a catalog/detail release only: the picker continues using the 100 file-based recipes.
+
+Application rollback target before this release: `dpl_4YRxkXAB5JXuCgoTm5RXAJvtC1aG` (source `2a91e82c01c88289b1e42b0157d95d20cbd1b27b`). Restoring that release blocks imported public reads; retain immutable recipe/audit records. To withdraw a published recipe use Owner removal with an audit reason, never delete database history. Revoke the exact publication setting before approving any replacement revision.

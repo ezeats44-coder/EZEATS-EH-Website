@@ -1,4 +1,4 @@
-import {catalogPreviewEnabled} from '../server/recipes/imports/config.js';
+import {hostedCatalogEnabled} from '../server/recipes/imports/config.js';
 import {wikibooksPublishedProvider} from '../server/recipes/imports/provider.js';
 import {productionRecipeStore} from '../server/recipes/workspace/database.js';
 import {allergyOptions} from '../dist/allergy-screening.js';
@@ -25,7 +25,7 @@ export function createRecipesHandler({env=process.env,limiter=createRecipeLimite
  res.setHeader('Cache-Control','private, no-store');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed.'});}
  let query;try{if(req.url.length>2048)throw new Error();query=parseRecipeQuery(req.url);}catch{return res.status(400).json({error:'Please check your recipe search and restrictions.'});}
- if(query.provider==='ezeats-wikibooks'&&!catalogPreviewEnabled(env))return res.status(403).json({error:'Imported catalog reading is disabled.'});
+ if(query.provider==='ezeats-wikibooks'&&!hostedCatalogEnabled(env))return res.status(403).json({error:'Imported catalog reading is disabled.'});
  if(query.provider==='themealdb'&&!(env.RECIPE_THEMEALDB_DEV==='1'&&!env.VERCEL&&!env.VERCEL_ENV&&env.NODE_ENV!=='production'&&/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||'')))return res.status(403).json({error:'This provider is available only in explicitly enabled local development.'});
  if(query.provider!=='ezeats'&&!limiter()){res.setHeader('Retry-After','60');return res.status(429).json({error:'Recipe request limit reached. Try again in a minute.'});}
  try{
