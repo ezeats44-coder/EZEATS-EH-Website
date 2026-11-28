@@ -1,3 +1,4 @@
+import {loadPickerCatalog,recipeLink} from './picker-preview.js';
 import {hasUnsupportedAllergy} from './allergy-screening.js';
 import {renderGuestSliders, updateGuestSlider} from './guest-sliders.js';
 import {guestHeatOptions, guestAdventureQuestion, guestAdventureOptions, readGuestPicker, writeGuestPicker, guestEmptyMessage, guestReasons} from './guest-picker.js';
@@ -8,6 +9,8 @@ import {rankWithHistory} from './meal-history.js';
 let personalMode=false,mealHistory=[],choiceId='',savingChoice=false;
 let savedProfile = {}, pickerTouched = false;
 import { defaults, allowed, validatePreferences, rankMeals, reasonsFor } from './meals.js';
+const pickerCatalogReady=loadPickerCatalog();
+let pickerCatalog;
 const flow = document.querySelector('#flow');
 const moodTemplate = flow.innerHTML;
 const state = { step: 1, prefs: { ...defaults, diets: [] }, ranked: [], index: 0, accepted: false };
@@ -75,9 +78,10 @@ function showPersonalPicker() {
  state.step=1;
  flow.innerHTML=`<div class="one-tap"><span class="step-caption">YOUR TASTE. ONE TAP.</span><h2>Leave the choosing to us.</h2><p>Your usuals, a little variety, and one delicious answer.</p><div class="bite-orbit"><span class="orbit-snack snack-one" aria-hidden="true">🍋</span><span class="orbit-snack snack-two" aria-hidden="true">🍝</span><span class="orbit-snack snack-three" aria-hidden="true">🌶️</span><button class="bite-button" data-action="personal"><span class="bite-spark" aria-hidden="true">✳</span><strong>Pick my bite</strong><span>Less thinking. More eating.</span></button></div><p class="one-tap-note">${mealHistory.length?'Inspired by your preferences and recent picks.':'Your saved food preferences lead the way.'}</p><a class="text-button" href="/settings/">Fine-tune my preferences →</a><p class="small-note">Choosing “That’s the one” saves this meal to your recent picks. Clear them here any time.</p><button class="back-button" data-action="clear-history" ${mealHistory.length?'':'hidden'}>Clear recent picks</button></div>`;
 }
-function recommend() {
-  state.ranked = applyProfile(rankMeals(state.prefs), savedProfile);
-  if(personalMode)state.ranked=rankWithHistory(state.ranked,mealHistory);
+async function recommend() {
+  pickerCatalog=await pickerCatalogReady;
+  state.ranked = applyProfile(rankMeals(state.prefs,Math.random,pickerCatalog), savedProfile);
+  if(personalMode)state.ranked=rankWithHistory(state.ranked,mealHistory,Date.now(),pickerCatalog);
   saveGuestAnswers();
   choiceId=crypto.randomUUID();
   state.index = 0;
@@ -100,11 +104,11 @@ function showResult() {
   const reasons = personalMode ? reasonsFor(item, state.prefs) : guestReasons(reasonsFor(item, state.prefs));
   if(personalMode&&item.historyReason)reasons.push(item.historyReason);
   const left = state.ranked.length - state.index - 1;
-  flow.innerHTML = `<div class="result-heading"><span class="result-label ${state.accepted ? 'accepted' : ''}">${state.accepted ? '✓ DECISION MADE' : '✳ YOUR NEXT BITE, SORTED'}</span><span class="result-emoji" aria-hidden="true">${item.emoji}</span><p class="cuisine">${item.cuisine}</p><h2>${item.name}</h2><p>${state.accepted ? 'Good choice. The deciding is done — time for the delicious part.' : item.description}</p></div>
+  flow.innerHTML = `${item.unverifiedImport?'<p class="recipe-warning">PREVIEW TEST — Proposed cost and recommendation metadata; not approved for Production. Dietary and allergy suitability unverified.</p>':''}<div class="result-heading"><span class="result-label ${state.accepted ? 'accepted' : ''}">${state.accepted ? '✓ DECISION MADE' : '✳ YOUR NEXT BITE, SORTED'}</span><span class="result-emoji" aria-hidden="true">${item.emoji}</span><p class="cuisine">${item.cuisine}</p><h2>${item.name}</h2><p>${state.accepted ? 'Good choice. The deciding is done — time for the delicious part.' : item.description}</p></div>
     <div class="meal-meta"><span><strong>${item.minutes} min</strong> estimated prep + cook</span><span><strong>~$${item.cost}</strong> per serving</span><span><strong>${(personalMode ? ['Mild', 'A little kick', 'Spicy'] : ['No heat', 'Medium', 'Hot'])[item.heat]}</strong> spice level</span></div>
     <div class="match-reasons"><h3>Why this one works</h3><ul>${reasons.map(reason => `<li><span aria-hidden="true">✓</span>${reason}</li>`).join('')}</ul></div>
     <details class="ingredients" ${state.accepted ? 'open' : ''}><summary>What goes in it <span aria-hidden="true">+</span></summary><div class="ingredient-tags">${item.ingredients.map(ingredient => `<span>${ingredient}</span>`).join('')}</div><p class="small-note">Dietary labels apply to these ingredients. Check packaged products for your dietary needs. Ingredient screening cannot verify brands, substitutions, or cross-contact; a match is not a guarantee that a meal is allergen-free.</p></details>
-    <div class="result-actions">${state.accepted ? `<a class="primary" href="/recipe/?id=ezeats:${encodeURIComponent(item.id)}">View recipe details</a><button class="primary" data-action="restart">Find another meal <span aria-hidden="true">→</span></button>` : `<button class="primary" data-action="accept">That’s the one <span aria-hidden="true">✓</span></button><button class="secondary" data-action="another" ${left === 0 ? 'disabled' : ''}>Another idea <span aria-hidden="true">↻</span></button>`}</div>
+    <div class="result-actions">${state.accepted ? `<a class="primary" href="${recipeLink(item)}">View recipe details</a><button class="primary" data-action="restart">Find another meal <span aria-hidden="true">→</span></button>` : `<button class="primary" data-action="accept">That’s the one <span aria-hidden="true">✓</span></button><button class="secondary" data-action="another" ${left === 0 ? 'disabled' : ''}>Another idea <span aria-hidden="true">↻</span></button>`}</div>
     <div class="result-foot"><button class="back-button" data-action="details">← Change my preferences</button><span>${state.accepted ? 'Enjoy every bite.' : left ? `${left} more ${left === 1 ? 'idea' : 'ideas'} fit your limits` : 'You’ve seen every match'}</span></div>${!state.accepted && !left ? '<p class="exhausted">Nothing clicked? Change your preferences or <button data-action="reshuffle">revisit these matches</button>.</p>' : ''}<p class="estimate-note">Home-cooking estimates. Actual prices and preparation times vary.</p>`;
   focusHeading();
 }

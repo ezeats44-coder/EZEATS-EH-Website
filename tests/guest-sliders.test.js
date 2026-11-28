@@ -23,6 +23,6 @@ test('stop and drag input keep pill, selected label, announcement and persisted 
  }
 });
 test('guest control branch does not replace signed-in controls or history ranking',()=>{
- const source=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');assert.ok(source.includes('!personalMode ? renderGuestSliders(state.prefs)'));assert.ok(source.includes('if (!key || personalMode) return;'));assert.ok(source.includes('if(personalMode)state.ranked=rankWithHistory(state.ranked,mealHistory)'));assert.ok(source.includes("['familiar', 'Keep it familiar'"));
+ const source=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');assert.ok(source.includes('!personalMode ? renderGuestSliders(state.prefs)'));assert.ok(source.includes('if (!key || personalMode) return;'));assert.ok(source.includes('if(personalMode)state.ranked=rankWithHistory(state.ranked,mealHistory,Date.now(),pickerCatalog)'));assert.ok(source.includes("['familiar', 'Keep it familiar'"));
  for(const value of sliders.adventure.values){const rows=rankMeals({...defaults,adventure:value,heat:0,diets:['vegan']});assert.ok(rows.every(r=>r.heat===0&&r.diets.includes('vegan')));}
 });

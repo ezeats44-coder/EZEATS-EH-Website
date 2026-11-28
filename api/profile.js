@@ -1,10 +1,14 @@
+import {applyProfile} from '../dist/profile-matching.js';
+import {previewPickerMeals,pickerPreviewEnabled} from '../server/recipes/imports/picker-preview.js';
+import {productionRecipeStore} from '../server/recipes/workspace/database.js';
+import {meals} from '../dist/meals.js';
 import {reviewOrigins} from '../server/review-origins.js';
 import {observeEndpoint} from '../server/diagnostics.js';
 import {profileOperation} from '../server/profile-operations.js';
 import {createClerkClient} from '@clerk/backend';
 import {validateProfile,fields,normalizeStoredProfile} from '../dist/profile-schema.js';
 import {recordChoice} from '../dist/meal-history.js';
-export function createProfileHandler(makeClient=createClerkClient,{guard=profileOperation}={}) {return async function handler(req,res) {
+export function createProfileHandler(makeClient=createClerkClient,{guard=profileOperation,pickerCandidates=()=>previewPickerMeals(productionRecipeStore())}={}) {return async function handler(req,res) {
  res.setHeader('Cache-Control','private, no-store');
  if(!['GET','PUT','POST','PATCH','DELETE'].includes(req.method)){res.setHeader('Allow','GET, PUT, POST, PATCH, DELETE');return res.status(405).json({error:'Method not allowed.'});}
  const origins=[...reviewOrigins(),...(process.env.VERCEL_ENV!=='production'?['http://localhost:4175']:[])];
@@ -45,7 +49,7 @@ export function createProfileHandler(makeClient=createClerkClient,{guard=profile
   if(Number(req.headers['content-length']||0)>12000)return res.status(413).json({error:'Profile is too large.'});
   if(req.method==='POST'){
    let history;
-   try{history=recordChoice(user.privateMetadata.ezeatsMealHistory,typeof req.body==='string'?JSON.parse(req.body):req.body);}catch{return res.status(400).json({error:'Please choose a valid meal.'});}
+   try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;const extra=body?.mealId?.startsWith('ezeats-wikibooks:')&&pickerPreviewEnabled()?await pickerCandidates():[];history=recordChoice(user.privateMetadata.ezeatsMealHistory,body,Date.now(),[...meals,...applyProfile(extra,user.privateMetadata.ezeatsProfile||{})]);}catch{return res.status(400).json({error:'Please choose a valid meal.'});}
    await clerk.users.updateUserMetadata(userId,{privateMetadata:{ezeatsMealHistory:history}});
    return res.status(200).json({history});
   }

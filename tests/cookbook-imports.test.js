@@ -208,3 +208,7 @@ test('Production approval requires exact revision and public-content digest, ind
   r=await mutate('save',{content:{...latest(r),adaptationNotes:latest(r).adaptationNotes+' Unapproved change.'}});await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);assert.deepEqual(await s.published(r.id),p);
  }finally{for(const k of names)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];await local.db.close();}
 });
+
+test('Published read with an unexpected immutable version returns nothing',async()=>{
+ assert.equal(await store.published(candidate.content.id,999999),null);
+});

@@ -17,9 +17,9 @@ export function validatePreferences(input) {
 }
 // Filter hard limits first. Rank by mood (6 points), heat (2), familiarity (2).
 // Randomness breaks ties only; it never displaces a higher-scoring match.
-export function rankMeals(input, random = Math.random) {
+export function rankMeals(input, random = Math.random, catalog = meals) {
   const prefs = validatePreferences(input);
-  return meals.filter(item => prefs.diets.every(diet => item.diets.includes(diet)) && item.minutes <= prefs.time && item.cost <= prefs.budget && item.heat <= prefs.heat)
+  return catalog.filter(item => prefs.diets.every(diet => item.diets.includes(diet)) && item.minutes <= prefs.time && item.cost <= prefs.budget && item.heat <= prefs.heat)
     .map(item => ({ ...item, score: (prefs.mood === 'any' ? 3 : item.mood.includes(prefs.mood) ? 6 : 0) + (prefs.heat === item.heat ? 2 : 1) + (prefs.adventure === 'any' ? 1 : Number(item.adventure === (prefs.adventure === 'adventurous' ? 1 : 0)) * 2), tie: random() }))
     .sort((a, b) => b.score - a.score || b.tie - a.tie);
 }

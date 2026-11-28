@@ -9,6 +9,7 @@ export function applyProfile(meals,profile={}) {
  if(profile.otherAllergies?.trim()||hasUnsupportedAllergy(profile.allergies||[]))return [];
  const avoid=(profile.avoid||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
  return meals.filter(m=>{
+  if(m.unverifiedImport&&((profile.restrictions||[]).length||(['Vegetarian','Vegan','Pescatarian'].includes(profile.diet))||(profile.allergies||[]).length||avoid.length||(profile.foodDislikes||[]).length))return false;
   if(foodPreferenceMatch(m,profile).excluded)return false;
   if(profile.allergies?.length&&(!reviewed.has(m.id)||profile.allergies.some(a=>(allergens[m.id]||[]).includes(a))))return false;
   const content=(m.name+' '+m.ingredients.join(' ')).toLowerCase();

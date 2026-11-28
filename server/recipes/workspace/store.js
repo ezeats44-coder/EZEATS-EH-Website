@@ -96,7 +96,7 @@ export function createRecipeStore(db,{allowWikibooks=false}={}){
    });}catch(e){if(e.code==='23505')throw new WorkspaceError('Recipe ID already exists.',409);if(['40001','40P01'].includes(e.code))throw new WorkspaceError('Concurrent change detected. Reload before saving.',409);throw e;}
   },
   // Public projection reads ONLY the approved pointer; contributor endpoint is separately gated.
-  async published(id){const r=(await db.query(`SELECT v.document FROM recipe_records r JOIN recipe_revisions v ON v.recipe_id=r.id AND v.version=r.published_version WHERE r.id=$1 AND r.removed_at IS NULL`,[id])).rows[0];return r?publicRecipe(r.document):null;},
+  async published(id,version=null){const r=(await db.query(`SELECT v.document FROM recipe_records r JOIN recipe_revisions v ON v.recipe_id=r.id AND v.version=r.published_version WHERE r.id=$1 AND r.removed_at IS NULL AND ($2::integer IS NULL OR r.published_version=$2)`,[id,version])).rows[0];return r?publicRecipe(r.document):null;},
   async publishedSearch({q='',limit=20,origin=null}){const rows=(await db.query(`SELECT v.document FROM recipe_records r JOIN recipe_revisions v ON v.recipe_id=r.id AND v.version=r.published_version WHERE r.removed_at IS NULL AND ($3::text IS NULL OR r.origin=$3) AND strpos(lower(v.document->'content'->>'title'),lower($1))>0 ORDER BY r.id LIMIT $2`,[text(q,200),Math.min(100,Math.max(1,limit)),origin])).rows;return rows.map(r=>publicRecipe(r.document));}
  };
 }
