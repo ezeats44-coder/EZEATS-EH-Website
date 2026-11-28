@@ -86,7 +86,7 @@ test('Owner API reuses normal imported revision controls without opening public 
  const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true,betaEnabled:()=>false});const s=res();await h({...req(),url:'/api/owner-recipes?id='+candidate.content.id,query:{id:candidate.content.id}},s);assert.equal(s.code,200);assert.equal(s.data.record.origin,'licensed-provider');
 });
 test('Hosted import route uses protected handler; no network importer; safe footer',async()=>{
- assert.match(await readFile('api/owner-recipe-imports.js','utf8'),/createImportHandler/);
+ await assert.rejects(()=>readFile('api/owner-recipe-imports.js'));assert.match(await readFile('api/owner-recipes.js','utf8'),/createImportHandler/);
  const handler=await readFile('server/recipes/imports/handler.js','utf8');assert.ok(!handler.includes('fetch('));const footer=await readFile('dist/import-attribution.js','utf8');assert.ok(footer.includes('textContent'));assert.ok(!footer.includes('innerHTML'));assert.ok(footer.includes('CC BY-SA 4.0'));
 });
 
@@ -111,3 +111,11 @@ test('Published import provider implements neutral interface and excludes unpubl
  process.env.VERCEL_ENV='preview';delete process.env.WIKIBOOKS_IMPORT_PREVIEW;await assert.rejects(()=>preview.stageImport(candidate,actor),e=>e.status===403);
  }finally{for(const [k,v]of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;await local.db.close();}
  });
+
+test('Shared Owner API dispatch preserves import authentication, strict parameters and safe retries',async()=>{
+ const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true,betaEnabled:()=>true});
+ const base={...req(),url:'/api/owner-recipes?importQueue=1',query:{importQueue:'1'}};
+ const s=res();await h(base,s);assert.equal(s.code,200);assert.equal(s.data.candidates.length,1);
+ const retry=res();await h({...base,method:'POST',body:{candidate:candidate.key}},retry);assert.equal(retry.code,200);
+ for(const r of [{...base,headers:{...base.headers,authorization:''}},{...base,headers:{...base.headers,authorization:'Bearer stranger'}},{...base,query:{importQueue:'1',id:candidate.content.id}},{...base,url:base.url+'&importQueue=1'}]){const denied=res();await h(r,denied);assert.ok([400,401,403].includes(denied.code));}
+});

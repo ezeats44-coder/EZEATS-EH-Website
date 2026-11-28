@@ -1,3 +1,4 @@
+import {createImportHandler} from '../server/recipes/imports/handler.js';
 import {previewImportsEnabled} from '../server/recipes/imports/config.js';
 import {observeEndpoint} from '../server/diagnostics.js';
 import {createContributorStore} from '../server/recipes/contributors/store.js';
@@ -8,6 +9,11 @@ import {identity,keys,parseFilters,WorkspaceError} from '../server/recipes/works
 export function createOwnerRecipesHandler({store,authOptions,betaStore,betaEnabled=()=>process.env.RECIPE_CONTRIBUTOR_BETA==='true',enabled=()=>process.env.OWNER_RECIPES_ENABLED==='true'}={}){return async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');
  try{
+  if(req.query?.importQueue!==undefined){
+   keys(req.query,['importQueue']);
+   if(req.query.importQueue!=='1'||new URL(req.url||'/', 'http://localhost').searchParams.getAll('importQueue').length!==1)throw new WorkspaceError('Invalid import queue request.');
+   return createImportHandler({store,authOptions})({...req,url:'/api/owner-recipe-imports',query:{}},res);
+  }
   const who=await ownerIdentity(req,authOptions);if(who.status!==200)return res.status(who.status).json({error:'Sign in with an authorized owner account.'});
   if(!enabled())return res.status(503).json({error:'Recipe workspace is not enabled. No recipe data has been changed.'});
   if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Method not allowed.'});}

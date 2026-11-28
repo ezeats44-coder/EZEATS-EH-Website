@@ -6,7 +6,7 @@ User authorized isolated Preview deployment and real Owner sign-in checks only.
 No Production deployment, recipe publication, new migration or credential changes.
 The historical local verification record below describes the initial af9eaee commit.
 
-The hosted `/api/owner-recipe-imports` route now requires verified Owner access and
+The hosted `/api/owner-recipes?importQueue=1` dispatch now requires verified Owner access and
 `VERCEL=1`, `VERCEL_ENV=preview`, `WIKIBOOKS_IMPORT_PREVIEW=true`. Production is
 blocked even when the import flag is accidentally enabled. The existing dedicated
 `RECIPE_DATABASE_URL` and `OWNER_RECIPES_ENABLED=true` are also required. There is
@@ -29,8 +29,10 @@ exclude imported IDs. No external network fetch, images, public imports or autom
 publication. Staging and private draft edits only; rights acknowledgement is not
 preselected and no editorial approval is invented.
 
-Local validation: 229 tests passed, including Preview staging, existing contributor
+Local validation: 230 tests passed, including Preview staging, existing contributor
 wrapper integration, Production denial and direct publication bypass attempts.
+The first Preview build passed tests but hit the Hobby 12-function limit. Queue
+dispatch now reuses the existing Owner function; no paid upgrade or extra function.
 Real development Owner checks and runtime logs remain pending deployment/sign-in.
 Cleanup retains immutable audit and the private staged draft, or uses the normal
 Owner removal workflow if requested. Disable the Preview flag or restore the prior
