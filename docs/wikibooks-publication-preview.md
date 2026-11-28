@@ -46,3 +46,18 @@ cannot enable production reading or publication. Do not copy Preview test drafts
 
 Rollback: remove the branch-scoped Preview flag or use the previous Preview artifact.
 There are no schema changes or hosted recipe mutations to undo.
+
+## Explicitly approved Preview publication of revision 3
+
+The Owner approved publishing `ezeats-wikibooks:red-lentil-soup`, revision 3,
+in Preview only. `WIKIBOOKS_PREVIEW_PUBLICATION=ezeats-wikibooks:red-lentil-soup@3`
+is a branch-scoped Preview exception to the hosted publication block. It requires
+both existing Preview catalog and import flags. The store checks the immutable
+latest revision under its transaction lock; other revisions and Production are
+blocked. The Owner UI receives this capability from the server. Authentication,
+review completeness, optimistic locking and normal approval transitions still apply.
+
+This supersedes the earlier blanket Preview publication block described above,
+but leaves the Production block unchanged. No picker integration is added.
+Remove the Preview exception to disable further publication actions; already
+published records remain readable until withdrawn through the Owner workflow.

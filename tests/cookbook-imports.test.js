@@ -174,3 +174,19 @@ test('Owner-only draft detail projection excludes private data and enforces auth
 test('Private detail page is unindexed, has no analytics and reuses safe public renderer with an explicit unpublished banner',async()=>{
  const page=await readFile('dist/owner/recipes/preview/index.html','utf8'),js=await readFile('dist/recipe.js','utf8');assert.match(page,/noindex,nofollow/);assert.ok(!page.includes('web-analytics'));assert.match(page,/PRIVATE OWNER PREVIEW · NOT PUBLISHED/);assert.match(js,/accountReady/);assert.match(js,/projection=1/);assert.ok(!js.includes('innerHTML'));
 });
+
+test('Exact Preview approval permits only the pinned revision; Production and replacement revisions remain blocked',async()=>{
+ const names=['VERCEL','VERCEL_ENV','WIKIBOOKS_IMPORTS_ENABLED','WIKIBOOKS_CATALOG_PREVIEW','WIKIBOOKS_PREVIEW_PUBLICATION'],saved=Object.fromEntries(names.map(k=>[k,process.env[k]]));
+ const local=await openLocalRecipeDatabase(),s=createRecipeStore(local.db,{allowWikibooks:true});
+ try{
+  Object.assign(process.env,{VERCEL:'1',VERCEL_ENV:'preview',WIKIBOOKS_IMPORTS_ENABLED:'true',WIKIBOOKS_CATALOG_PREVIEW:'true',WIKIBOOKS_PREVIEW_PUBLICATION:candidate.content.id+'@3'});
+  let r=await s.stageImport(candidate,actor);const mutate=(action,extra={})=>s.mutate({id:r.id,action,expectedLock:r.lock_version,...extra},actor);
+  r=await mutate('save',{content:complete(latest(r))});r=await mutate('submit');
+  await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);assert.equal(await s.published(r.id),null);
+  r=await mutate('save',{content:{...latest(r),adaptationNotes:latest(r).adaptationNotes+' Approved local revision 3 fixture.'}});r=await mutate('submit');
+  assert.equal(r.previewPublicationAllowed,true);
+  process.env.VERCEL_ENV='production';await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);
+  process.env.VERCEL_ENV='preview';r=await mutate('approve-and-publish');assert.equal(r.published_version,3);const prior=await s.published(r.id);
+  r=await mutate('save',{content:{...latest(r),adaptationNotes:latest(r).adaptationNotes+' Unapproved revision 4.'}});assert.equal(r.previewPublicationAllowed,false);await assert.rejects(()=>mutate('approve-and-publish'),e=>e.status===403);assert.deepEqual(await s.published(r.id),prior);
+ }finally{for(const k of names)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];await local.db.close();}
+});
