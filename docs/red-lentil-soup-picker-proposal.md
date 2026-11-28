@@ -46,3 +46,6 @@ No migration, Production flags, content publication, paid service, tracking or n
 ## Approval still needed
 
 Approve or adjust the $2 estimate and assumptions, comfort/classic/no-heat classification, and unrestricted-only eligibility. Then review the real Preview picker/history evidence and authorize a separately gated Production release. This Preview flag is intentionally ineffective in Production, even if copied there. Do not enable Production by changing its meaning.
+
+## Owner-approved production enrollment
+The Owner approved the USD $2 estimate and recommendation metadata after the real Preview history check. Production uses a separate `WIKIBOOKS_PICKER_PRODUCTION` exact ID/revision/public-content-digest gate plus the existing production catalog-read flag. The Preview flag remains Preview-only. Only published revision 3 with the reviewed digest may join; no recipe content or database migration changes. The original 100 recipes remain unchanged. Roll back the application to deployment `dpl_5tMHw8SyhEGXUq96WzWvC3pyZej1` to immediately restore the previous picker. Disabling the new flag and rebuilding also removes enrollment. Existing private history is retained.

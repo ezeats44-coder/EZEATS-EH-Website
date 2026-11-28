@@ -1,4 +1,4 @@
-import {pickerPreviewEnabled,previewPickerMeals} from '../server/recipes/imports/picker-preview.js';
+import {pickerEnabled,previewPickerMeals} from '../server/recipes/imports/picker-preview.js';
 import {hostedCatalogEnabled} from '../server/recipes/imports/config.js';
 import {wikibooksPublishedProvider} from '../server/recipes/imports/provider.js';
 import {productionRecipeStore} from '../server/recipes/workspace/database.js';
@@ -26,11 +26,11 @@ export function createRecipesHandler({env=process.env,limiter=createRecipeLimite
  res.setHeader('Cache-Control','private, no-store');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed.'});}
  const special=new URL(req.url,'http://localhost').searchParams;
- if(special.has('pickerPreview')){
-  if(req.url.length>2048||special.toString()!=='pickerPreview=1')return res.status(400).json({error:'Invalid preview request.'});
-  if(!pickerPreviewEnabled(env))return res.status(403).json({error:'Picker test is Preview-only.'});
+ if(special.has('pickerPreview')||special.has('picker')){
+  if(req.url.length>2048||!['pickerPreview=1','picker=1'].includes(special.toString()))return res.status(400).json({error:'Invalid picker request.'});
+  if(!pickerEnabled(env))return res.status(403).json({error:'Imported picker enrollment is disabled.'});
   if(!limiter())return res.status(429).json({error:'Try again shortly.'});
-  try{return res.status(200).json({meals:await previewPickerMeals(providers?.pickerStore||productionRecipeStore(),env),preview:true});}catch{return res.status(503).json({error:'Preview candidate unavailable; use the first-party catalog.'});}
+  try{return res.status(200).json({meals:await previewPickerMeals(providers?.pickerStore||productionRecipeStore(),env),preview:env.VERCEL_ENV==='preview'});}catch{return res.status(503).json({error:'Imported candidate unavailable; use the first-party catalog.'});}
  }
  let query;try{if(req.url.length>2048)throw new Error();query=parseRecipeQuery(req.url);}catch{return res.status(400).json({error:'Please check your recipe search and restrictions.'});}
  if(query.provider==='ezeats-wikibooks'&&!hostedCatalogEnabled(env))return res.status(403).json({error:'Imported catalog reading is disabled.'});

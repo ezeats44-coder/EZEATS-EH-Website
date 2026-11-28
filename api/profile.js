@@ -1,5 +1,5 @@
 import {applyProfile} from '../dist/profile-matching.js';
-import {previewPickerMeals,pickerPreviewEnabled} from '../server/recipes/imports/picker-preview.js';
+import {previewPickerMeals,pickerEnabled} from '../server/recipes/imports/picker-preview.js';
 import {productionRecipeStore} from '../server/recipes/workspace/database.js';
 import {meals} from '../dist/meals.js';
 import {reviewOrigins} from '../server/review-origins.js';
@@ -49,7 +49,7 @@ export function createProfileHandler(makeClient=createClerkClient,{guard=profile
   if(Number(req.headers['content-length']||0)>12000)return res.status(413).json({error:'Profile is too large.'});
   if(req.method==='POST'){
    let history;
-   try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;const extra=body?.mealId?.startsWith('ezeats-wikibooks:')&&pickerPreviewEnabled()?await pickerCandidates():[];history=recordChoice(user.privateMetadata.ezeatsMealHistory,body,Date.now(),[...meals,...applyProfile(extra,user.privateMetadata.ezeatsProfile||{})]);}catch{return res.status(400).json({error:'Please choose a valid meal.'});}
+   try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;const extra=body?.mealId?.startsWith('ezeats-wikibooks:')&&pickerEnabled()?await pickerCandidates():[];history=recordChoice(user.privateMetadata.ezeatsMealHistory,body,Date.now(),[...meals,...applyProfile(extra,user.privateMetadata.ezeatsProfile||{})]);}catch{return res.status(400).json({error:'Please choose a valid meal.'});}
    await clerk.users.updateUserMetadata(userId,{privateMetadata:{ezeatsMealHistory:history}});
    return res.status(200).json({history});
   }

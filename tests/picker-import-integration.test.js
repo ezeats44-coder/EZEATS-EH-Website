@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {previewPickerMeals,proposal,pickerPreviewEnabled} from '../server/recipes/imports/picker-preview.js';
+import {previewPickerMeals,proposal,pickerPreviewEnabled,pickerEnabled} from '../server/recipes/imports/picker-preview.js';
 import {rankMeals,meals,allowed} from '../dist/meals.js';
 import {applyProfile} from '../dist/profile-matching.js';
 import {recordChoice,rankWithHistory} from '../dist/meal-history.js';
@@ -58,6 +58,23 @@ test('API rejects Production and malformed picker queries; database failures are
 });
 test('Client loader falls back to unchanged owned catalog on disabled configuration, bad data or network failure',async()=>{
  assert.equal((await loadPickerCatalog(async()=>{throw Error();})).length,100);
- assert.equal((await loadPickerCatalog(async()=>({ok:true,json:async()=>({wikibooksPickerPreview:false})}))).length,100);
- const fetcher=async url=>({ok:true,json:async()=>url==='/api/config'?{wikibooksPickerPreview:true}:{meals:extra}});assert.equal((await loadPickerCatalog(fetcher)).length,101);
+ assert.equal((await loadPickerCatalog(async()=>({ok:true,json:async()=>({wikibooksPickerEnabled:false})}))).length,100);
+ const fetcher=async url=>({ok:true,json:async()=>url==='/api/config'?{wikibooksPickerEnabled:true}:{meals:extra}});assert.equal((await loadPickerCatalog(fetcher)).length,101);
+});
+
+const production={VERCEL:'1',VERCEL_ENV:'production',WIKIBOOKS_CATALOG_PRODUCTION:'true',WIKIBOOKS_PICKER_PRODUCTION:`${proposal.id}@${proposal.version}:${proposal.digest}`};
+test('Production enrollment requires independent exact approval and still checks published content',async()=>{
+ assert.equal(pickerPreviewEnabled(production),false);assert.equal(pickerEnabled(production),true);
+ assert.deepEqual(await previewPickerMeals(store,production),extra);
+ for(const changed of [{WIKIBOOKS_PICKER_PRODUCTION:'true'},{WIKIBOOKS_PICKER_PRODUCTION:production.WIKIBOOKS_PICKER_PRODUCTION.replace('@3:','@4:')},{WIKIBOOKS_CATALOG_PRODUCTION:'false'},{VERCEL_ENV:'development'}])assert.equal(pickerEnabled({...production,...changed}),false);
+ assert.deepEqual(await previewPickerMeals({published:async()=>null},production),[]);
+ assert.deepEqual(await previewPickerMeals({published:async()=>({...recipe,title:'changed'})},production),[]);
+ const r=response();await createRecipesHandler({env:production,providers:{pickerStore:store}})({method:'GET',url:'/api/recipes?picker=1',headers:{}},r);assert.equal(r.code,200);assert.equal(r.body.preview,false);assert.equal(r.body.meals.length,1);
+});
+test('Production approved history save reload and retry preserve existing choices',async()=>{
+ const prior={...process.env};Object.assign(process.env,production);
+ const metadata={ezeatsAgeConfirmation:{minimumAge:13},ezeatsProfile:{},ezeatsMealHistory:[{mealId:'chickpea-bowl',choiceId:'existing-choice-1',at:1}]};
+ const handler=createProfileHandler(()=>({authenticateRequest:async()=>({toAuth:()=>({userId:'fixture-production-user'})}),users:{getUser:async()=>({privateMetadata:metadata}),updateUserMetadata:async(id,p)=>{assert.equal(id,'fixture-production-user');Object.assign(metadata,p.privateMetadata);}}}),{guard:(_id,_method,work)=>work(),pickerCandidates:async()=>previewPickerMeals(store,production)});
+ const call=async(method,body)=>{const r=response();await handler({method,headers:{authorization:'Bearer fixture'},body},r);return r;};
+ try{const body={mealId:proposal.id,choiceId:'production-choice-1'};assert.equal((await call('POST',body)).code,200);assert.equal((await call('POST',body)).code,200);assert.equal((await call('GET')).body.history.length,2);metadata.ezeatsProfile={avoid:'onion'};assert.equal((await call('POST',{...body,choiceId:'production-choice-2'})).code,400);}finally{for(const k of Object.keys(process.env))if(!(k in prior))delete process.env[k];Object.assign(process.env,prior);}
 });
