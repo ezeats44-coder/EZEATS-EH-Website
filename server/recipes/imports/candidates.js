@@ -8,6 +8,7 @@ import {agnolottiSoupCandidate} from './agnolotti-soup.js';
 import {coconutPyramidsCandidate} from './coconut-pyramids.js';
 import {fishBeanStewCandidate} from './fish-bean-stew.js';
 import {mediterraneanLinguineCandidate} from './mediterranean-linguine.js';
+import {southwestPastaCandidate} from './southwest-pasta.js';
 // Manually curated pinned sources. No network client, scraper or bulk import.
 // Adapted recipe text below is CC BY-SA 4.0; see source and change notes.
 export const candidates=[{
@@ -59,4 +60,4 @@ export const candidates=[{
   safetyEvidence:'Proposed handling notes only; Owner review pending. Bulgur preparation depends on its package instructions. Lemon soaking is not a validated kill step.',dietEvidence:'No verified dietary claims. Plant ingredients do not establish package or cross-contact suitability.',allergenEvidence:'Bulgur is wheat. Not gluten-free. Check all package labels; other allergens and cross-contact remain unverified.',
   privateNotes:'Standalone private review candidate. Proposed yield: 4 side portions; proposed timing: 30 minutes only if the selected bulgur preparation supports it. Do not treat proposals as verified. Review bunch sizes, pepper heat, package method, rights/history, source duplicate category and safety before approval. Cost unknown; no picker eligibility. Recommendation fields are placeholders only.',
   imageRights:{ownership:'none',owner:'',licenseStatus:'not-applicable',licenseReference:''}}
-},...batchOneCandidates,...batchTwoCandidates,tarbesCandidate,pachadiCandidate,asparagusCandidate,oatmealMuffinsCandidate,agnolottiSoupCandidate,coconutPyramidsCandidate,fishBeanStewCandidate,mediterraneanLinguineCandidate];
+},...batchOneCandidates,...batchTwoCandidates,tarbesCandidate,pachadiCandidate,asparagusCandidate,oatmealMuffinsCandidate,agnolottiSoupCandidate,coconutPyramidsCandidate,fishBeanStewCandidate,mediterraneanLinguineCandidate,southwestPastaCandidate];
