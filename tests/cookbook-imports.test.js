@@ -22,7 +22,7 @@ const latest=r=>r.revisions.at(-1).document.content;
 const change=(r,action,extra={})=>store.mutate({action,id:r.id,expectedLock:r.lock_version,...extra},actor);
 const complete=c=>({...c,preparationMinutes:10,cookingMinutes:35,totalMinutes:45,copyrightConfirmed:true,safetyEvidence:'Local test evidence only. Wash produce, use clean utensils and refrigerate leftovers promptly.',allergenEvidence:'Check all packages; cross-contact remains unknown.',adaptationNotes:c.adaptationNotes+' Local test: added estimated timing and handling review; not kitchen-tested.'});
 test('Starter has one pinned licensed source, complete quantities and steps, explicit unknown timing and no image',()=>{
- assert.equal(candidates.length,23);const s=validateImportSource(candidate.source);assert.equal(s.revision,'4518501');assert.equal(s.license,'CC BY-SA 4.0');assert.equal(candidate.content.totalMinutes,null);assert.equal(candidate.content.estimatedCost,null);assert.deepEqual(candidate.content.dietTags,[]);assert.equal(candidate.content.copyrightConfirmed,false);assert.equal(candidate.content.imageRights.ownership,'none');assert.equal(candidate.content.ingredients.length,7);assert.equal(candidate.content.steps.length,4);
+ assert.equal(candidates.length,24);const s=validateImportSource(candidate.source);assert.equal(s.revision,'4518501');assert.equal(s.license,'CC BY-SA 4.0');assert.equal(candidate.content.totalMinutes,null);assert.equal(candidate.content.estimatedCost,null);assert.deepEqual(candidate.content.dietTags,[]);assert.equal(candidate.content.copyrightConfirmed,false);assert.equal(candidate.content.imageRights.ownership,'none');assert.equal(candidate.content.ingredients.length,7);assert.equal(candidate.content.steps.length,4);
 });
 test('Source provenance rejects missing attribution, unpinned revision, unsafe URLs, unsupported license and unknown fields',()=>{
  for(const patch of [{attribution:''},{revision:'latest'},{license:'public domain'},{revisionUrl:'https://evil.test/'},{historyUrl:'javascript:alert(1)'},{originalTitle:'<script>'},{checkedAt:'2026-02-31'},{extra:'x'}])assert.throws(()=>validateImportSource({...candidate.source,...patch}));
@@ -115,7 +115,7 @@ test('Published import provider implements neutral interface and excludes unpubl
 test('Shared Owner API dispatch preserves import authentication, strict parameters and safe retries',async()=>{
  const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true,betaEnabled:()=>true});
  const base={...req(),url:'/api/owner-recipes?importQueue=1',query:{importQueue:'1'}};
- const s=res();await h(base,s);assert.equal(s.code,200);assert.equal(s.data.candidates.length,23);
+ const s=res();await h(base,s);assert.equal(s.code,200);assert.equal(s.data.candidates.length,24);
  const retry=res();await h({...base,method:'POST',body:{candidate:candidate.key}},retry);assert.equal(retry.code,200);
  for(const r of [{...base,headers:{...base.headers,authorization:''}},{...base,headers:{...base.headers,authorization:'Bearer stranger'}},{...base,query:{importQueue:'1',id:candidate.content.id}},{...base,url:base.url+'&importQueue=1'}]){const denied=res();await h(r,denied);assert.ok([400,401,403].includes(denied.code));}
 });
@@ -123,7 +123,7 @@ test('Shared Owner API dispatch preserves import authentication, strict paramete
 test('Import dispatch preserves Node request prototype headers',async()=>{
  const h=createOwnerRecipesHandler({store,authOptions,enabled:()=>true});
  const r=Object.assign(Object.create({get headers(){return req().headers;}}),{method:'GET',url:'/api/owner-recipes?importQueue=1',query:{importQueue:'1'}});
- const out=res();await h(r,out);assert.equal(out.code,200);assert.equal(out.data.candidates.length,23);
+ const out=res();await h(r,out);assert.equal(out.code,200);assert.equal(out.data.candidates.length,24);
 });
 
 test('Production opt-in permits private drafts only; no publication, no legacy flag activation',async()=>{
