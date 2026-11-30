@@ -1,5 +1,5 @@
 export const sliders = {
- time: {question:'How much cooking time do you have?', values:[15,30,60], labels:['15 min','30 min','60 min']},
+ time: {question:'How much time for prep and cooking?', values:[15,30,60], labels:['About 15 min','About 30 min','About 60 min']},
  budget: {question:'What’s your budget per serving?', values:[5,10,20], labels:['$5','$10','$20'], pills:['Up to $5','Up to $10','Up to $20'], description:'USD, at home'},
  heat: {question:'How much heat sounds good?', values:[0,1,2], labels:['No heat','Medium','Hot'], descriptions:['No spice or noticeable heat','Some noticeable heat','Spicy is welcome']},
  adventure: {question:'How adventurous should this pick be?', values:['familiar','adventurous','any'], labels:['Classic','A little different','Surprise me'], descriptions:['Broadly recognizable crowd-pleasers','Explore cuisines and ingredients','The widest variety within your choices']}

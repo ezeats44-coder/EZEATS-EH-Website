@@ -12,7 +12,7 @@ function field(f){
  if(f.bubbles)return `<details class="bubble-question" ${f.key==='cuisines'?'open':''}><summary>${f.label}<span class="bubble-question-hint">Tap to choose</span></summary>${bubbleField(f,v||[])}</details>`;
  if(f.text)return `<div class="profile-field">${fieldHeading(f,id)}<input id="${id}" name="${f.key}" maxlength="${f.max}" value="${esc(v||'')}" ${f.help?`aria-describedby="${id}-help"`:''} autocomplete="off"></div>`;
  if(f.multiple)return `<fieldset class="profile-field"><legend>${f.label}</legend>${fieldHeading(f,id,false)}<div class="profile-options">${f.options.map((o,i)=>`<label><input type="checkbox" name="${f.key}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}><span>${o}</span></label>`).join('')}</div></fieldset>`;
- return `<div class="profile-field">${fieldHeading(f,id)}<select id="${id}" name="${f.key}" ${f.help?`aria-describedby="${id}-help"`:''}>${f.key==='gender'?'':'<option value="">Skip / no answer</option>'}${f.options.map(o=>`<option ${(v===o||(f.key==='gender'&&!v&&o==='Prefer not to say'))?'selected':''} value="${esc(o)}">${o}</option>`).join('')}</select></div>`;
+ return `<div class="profile-field">${fieldHeading(f,id)}<select id="${id}" name="${f.key}" ${f.help?`aria-describedby="${id}-help"`:''}>${f.key==='gender'?'':'<option value="">Skip / no answer</option>'}${f.options.map(o=>`<option ${(v===o||(f.key==='gender'&&!v&&o==='Prefer not to say'))?'selected':''} value="${esc(o)}">${f.key==='time'?'About ':''}${o}</option>`).join('')}</select>${f.key==='time'?'<p class="field-help">Includes prep and cooking. Matches may be up to 3 minutes over your choice.</p>':''}</div>`;
 }
 function render(){
  cleanupBubbles();

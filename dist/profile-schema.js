@@ -18,7 +18,7 @@ export const sections = [
  {title:'Make it fit your day',intro:'These are your usual preferences. You can change your meal choices any time.',fields:[
   {key:'budget',label:'Usual budget per serving at home',options:['Up to $5','Up to $10','Up to $20'],help:'US dollars. Grocery costs are estimates, not restaurant prices.'},
   {key:'diningBudget',label:'Usual budget when eating out',options:['Budget friendly','Mid-range','Treating myself']},
-  {key:'time',label:'How much cooking time usually works?',options:['15 minutes','30 minutes','60 minutes']},
+  {key:'time',label:'How much time for prep and cooking usually works?',options:['15 minutes','30 minutes','60 minutes']},
   {key:'schedule',label:'Are you an early bird or a night owl?',options:['Early bird','Night owl','Somewhere in between']},
   {key:'meal',label:'Which meal is your favorite?',options:['Breakfast','Lunch','Dinner','No preference']},
   {key:'dining',label:'Do you usually prefer eating out or staying in?',options:['Eating out','Staying in','Either works'],help:'Saved for your dining profile. The current picker suggests meals to make at home; restaurant discovery is not available yet.'},
