@@ -58,5 +58,5 @@ test('Profile API saves and reloads Tabbouleh exactly once and rejects newly res
 });
 
 test('Imported picker warning uses the current meal cost rather than Soup-specific pricing',async()=>{
- const app=await readFile('dist/app.js','utf8');assert.ok(app.includes("Estimated USD $'+Number(item.cost)+' per serving"));assert.ok(!app.includes('Estimated USD $2 per serving; prices vary.'));
+ const app=await readFile('dist/app.js','utf8');assert.ok(app.includes("priceEstimate({amount:item.cost,currency:'USD',basis:'per-serving'})"));assert.ok(app.includes('Prices vary by store and location'));
 });

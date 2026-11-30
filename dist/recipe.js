@@ -1,5 +1,6 @@
 import {importAttribution} from './import-attribution.js';
 import {SITE_URL} from './site-config.js';
+import {priceEstimate} from './price-display.js';
 const title=document.querySelector('#recipe-title'),content=document.querySelector('#recipe-content'),status=document.querySelector('#recipe-status'),retry=document.querySelector('#recipe-retry');
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 function sourceLink(label,url){if(!url)return el('span',`${label}: unavailable`);try{if(new URL(url).protocol!=='https:')throw new Error();}catch{return el('span',`${label}: unavailable`);}const a=el('a',label);a.href=url;a.rel='noopener noreferrer';return a;}
@@ -10,7 +11,7 @@ function render(r){
  if(r.editorial)content.append(el('p',`${r.cuisine} · ${r.mealTypes.join(', ')} · ${r.difficulty}. Measurements: 1 cup = about 240 mL, 1 tablespoon = 15 mL, 1 teaspoon = 5 mL; weights in ingredient notes. Oven temperatures are conventional.`));
  const stats=el('div','');stats.className='recipe-stats';
  for(const text of [`Servings: ${r.servings??'not provided'}`,`Prep: ${r.time.preparationMinutes===null?'not provided':r.time.preparationMinutes+' min'}`,`Cook: ${r.time.cookingMinutes===null?'not provided':r.time.cookingMinutes+' min'}`,`Total: ${r.time.totalMinutes===null?'not provided':r.time.totalMinutes+' min'+(r.time.estimated?' (estimate)':'')}`])stats.append(el('p',text));content.append(stats);
- if(r.estimatedCost)content.append(el('p',`Estimated cost: ${r.estimatedCost.currency} ${r.estimatedCost.amount} ${r.estimatedCost.basis}. Editorial ingredient budget, not a price quote. Actual US and Canadian costs vary.`));
+ if(r.estimatedCost){const price=priceEstimate(r.estimatedCost);if(price)content.append(el('p',`${price}. Prices vary by store and location; this is not a price quote.`));}
  const warning=el('p',`Diet and allergy suitability: unverified. ${r.suitability.notes||'Contributor claims are unverified. Check packaged ingredients, substitutions and cross-contact. Not an allergy-safety guarantee.'}`);warning.className='recipe-warning';content.append(warning);
  if(r.knownAllergens.length)content.append(el('p',`Known allergens: ${r.knownAllergens.join(', ')}. This list may be incomplete.`));
  if(r.safety){const safety=el('section','');safety.className='recipe-safety';safety.append(el('h2','Before you cook'));const list=el('ul','');for(const text of r.safety.handling)list.append(el('li',text));safety.append(list);content.append(safety);}
