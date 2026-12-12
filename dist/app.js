@@ -84,7 +84,8 @@ function showPersonalPicker() {
 async function recommend() {
   pickerCatalog=await pickerCatalogReady;
   state.ranked = applyProfile(rankMeals(state.prefs,Math.random,pickerCatalog), savedProfile);
-  if(personalMode)state.ranked=rankWithFeedback(rankWithHistory(state.ranked,mealHistory,Date.now(),pickerCatalog),mealFeedback,pickerCatalog);
+  if(personalMode)state.ranked=rankWithHistory(state.ranked,mealHistory,Date.now(),pickerCatalog);
+  if(personalMode)state.ranked=rankWithFeedback(state.ranked,mealFeedback,pickerCatalog);
   saveGuestAnswers();
   choiceId=crypto.randomUUID();
   state.index = 0;
