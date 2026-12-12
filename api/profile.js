@@ -8,6 +8,7 @@ import {profileOperation} from '../server/profile-operations.js';
 import {createClerkClient} from '@clerk/backend';
 import {validateProfile,fields,normalizeStoredProfile} from '../dist/profile-schema.js';
 import {recordChoice} from '../dist/meal-history.js';
+import {recordMealFeedback} from '../dist/meal-feedback.js';
 export function createProfileHandler(makeClient=createClerkClient,{guard=profileOperation,pickerCandidates=()=>previewPickerMeals(productionRecipeStore())}={}) {return async function handler(req,res) {
  res.setHeader('Cache-Control','private, no-store');
  if(!['GET','PUT','POST','PATCH','DELETE'].includes(req.method)){res.setHeader('Allow','GET, PUT, POST, PATCH, DELETE');return res.status(405).json({error:'Method not allowed.'});}
@@ -36,11 +37,11 @@ export function createProfileHandler(makeClient=createClerkClient,{guard=profile
   const user=await clerk.users.getUser(userId);
   if(req.method!=='DELETE'&&![13,14].includes(user.privateMetadata.ezeatsAgeConfirmation?.minimumAge))return res.status(403).json({code:'AGE_REQUIRED',error:'Confirm that you are 13 or older before using account preferences.'});
   if(req.method==='GET') {
-   return res.status(200).json({profile:normalizeStoredProfile(user.privateMetadata.ezeatsProfile||{}),history:user.privateMetadata.ezeatsMealHistory||[],completed:Boolean(user.privateMetadata.ezeatsOnboarded)});
+   return res.status(200).json({profile:normalizeStoredProfile(user.privateMetadata.ezeatsProfile||{}),history:user.privateMetadata.ezeatsMealHistory||[],feedback:user.privateMetadata.ezeatsMealFeedback||[],completed:Boolean(user.privateMetadata.ezeatsOnboarded)});
   }
   if(req.method==='DELETE') {
    if(req.query?.history==='1'){
-    await clerk.users.updateUserMetadata(userId,{privateMetadata:{ezeatsMealHistory:null}});
+    await clerk.users.updateUserMetadata(userId,{privateMetadata:{ezeatsMealHistory:null,ezeatsMealFeedback:null}});
     return res.status(200).json({history:[]});
    }
    await clerk.users.updateUserMetadata(userId,{privateMetadata:{ezeatsProfile:null,ezeatsOnboarded:null}});
@@ -48,6 +49,16 @@ export function createProfileHandler(makeClient=createClerkClient,{guard=profile
   }
   if(Number(req.headers['content-length']||0)>12000)return res.status(413).json({error:'Profile is too large.'});
   if(req.method==='POST'){
+   if(req.query?.feedback==='1'){
+    let feedback;
+    try{
+     const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
+     const extra=typeof body?.mealId==='string'&&body.mealId.startsWith('ezeats-wikibooks:')&&pickerEnabled()?await pickerCandidates():[];
+     feedback=recordMealFeedback(user.privateMetadata.ezeatsMealFeedback,body,applyProfile([...meals,...extra],user.privateMetadata.ezeatsProfile||{}));
+    }catch{return res.status(400).json({error:'Please choose a valid meal reaction.'});}
+    await clerk.users.updateUserMetadata(userId,{privateMetadata:{ezeatsMealFeedback:feedback}});
+    return res.status(200).json({feedback});
+   }
    let history;
    try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;const extra=body?.mealId?.startsWith('ezeats-wikibooks:')&&pickerEnabled()?await pickerCandidates():[];history=recordChoice(user.privateMetadata.ezeatsMealHistory,body,Date.now(),[...meals,...applyProfile(extra,user.privateMetadata.ezeatsProfile||{})]);}catch{return res.status(400).json({error:'Please choose a valid meal.'});}
    await clerk.users.updateUserMetadata(userId,{privateMetadata:{ezeatsMealHistory:history}});

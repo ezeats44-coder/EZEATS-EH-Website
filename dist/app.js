@@ -7,6 +7,8 @@ import { accountReady, profileRequest } from './account-client.js';
 import { mealDefaults } from './profile-schema.js';
 import { applyProfile } from './profile-matching.js';
 import {rankWithHistory} from './meal-history.js';
+import {mealFeedbackMarkup,rankWithFeedback} from './meal-feedback.js';
+let mealFeedback=[],savingFeedback=false;
 let personalMode=false,mealHistory=[],choiceId='',savingChoice=false;
 let savedProfile = {}, pickerTouched = false;
 import { defaults, allowed, validatePreferences, rankMeals, reasonsFor } from './meals.js';
@@ -77,12 +79,12 @@ function showDetails() {
 function showPersonalPicker() {
  document.querySelector('.steps').hidden=true;
  state.step=1;
- flow.innerHTML=`<div class="one-tap"><span class="step-caption">YOUR TASTE. ONE TAP.</span><h2>Leave the choosing to us.</h2><p>Your usuals, a little variety, and one delicious answer.</p><div class="bite-orbit"><span class="orbit-snack snack-one" aria-hidden="true">🍋</span><span class="orbit-snack snack-two" aria-hidden="true">🍝</span><span class="orbit-snack snack-three" aria-hidden="true">🌶️</span><button class="bite-button" data-action="personal"><span class="bite-spark" aria-hidden="true">✳</span><strong>Pick my bite</strong><span>Less thinking. More eating.</span></button></div><p class="one-tap-note">${mealHistory.length?'Inspired by your preferences and recent picks.':'Your saved food preferences lead the way.'}</p><a class="text-button" href="/settings/">Fine-tune my preferences →</a><p class="small-note">Choosing “That’s the one” saves this meal to your recent picks. Clear them here any time.</p><button class="back-button" data-action="clear-history" ${mealHistory.length?'':'hidden'}>Clear recent picks</button></div>`;
+ flow.innerHTML=`<div class="one-tap"><span class="step-caption">YOUR TASTE. ONE TAP.</span><h2>Leave the choosing to us.</h2><p>Your usuals, a little variety, and one delicious answer.</p><div class="bite-orbit"><span class="orbit-snack snack-one" aria-hidden="true">🍋</span><span class="orbit-snack snack-two" aria-hidden="true">🍝</span><span class="orbit-snack snack-three" aria-hidden="true">🌶️</span><button class="bite-button" data-action="personal"><span class="bite-spark" aria-hidden="true">✳</span><strong>Pick my bite</strong><span>Less thinking. More eating.</span></button></div><p class="one-tap-note">${mealHistory.length?'Inspired by your preferences and recent picks.':'Your saved food preferences lead the way.'}</p><a class="text-button" href="/settings/">Fine-tune my preferences →</a><p class="small-note">Choosing “That’s the one” saves this meal to your recent picks. Tapping a reaction saves it to your account for future picks. Clear your recent picks and reactions here any time.</p><button class="back-button" data-action="clear-history" ${mealHistory.length||mealFeedback.length?'':'hidden'}>Clear picks and reactions</button></div>`;
 }
 async function recommend() {
   pickerCatalog=await pickerCatalogReady;
   state.ranked = applyProfile(rankMeals(state.prefs,Math.random,pickerCatalog), savedProfile);
-  if(personalMode)state.ranked=rankWithHistory(state.ranked,mealHistory,Date.now(),pickerCatalog);
+  if(personalMode)state.ranked=rankWithFeedback(rankWithHistory(state.ranked,mealHistory,Date.now(),pickerCatalog),mealFeedback,pickerCatalog);
   saveGuestAnswers();
   choiceId=crypto.randomUUID();
   state.index = 0;
@@ -110,6 +112,7 @@ function showResult() {
     <div class="match-reasons"><h3>Why this one works</h3><ul>${reasons.map(reason => `<li><span aria-hidden="true">✓</span>${reason}</li>`).join('')}</ul></div>
     <details class="ingredients" ${state.accepted ? 'open' : ''}><summary>What goes in it <span aria-hidden="true">+</span></summary><div class="ingredient-tags">${item.ingredients.map(ingredient => `<span>${ingredient}</span>`).join('')}</div><p class="small-note">Dietary labels apply to these ingredients. Check packaged products for your dietary needs. Ingredient screening cannot verify brands, substitutions, or cross-contact; a match is not a guarantee that a meal is allergen-free.</p></details>
     <div class="result-actions">${state.accepted ? `<a class="primary" href="${recipeLink(item)}">View recipe details</a><button class="primary" data-action="restart">Find another meal <span aria-hidden="true">→</span></button>` : `<button class="primary" data-action="accept">That’s the one <span aria-hidden="true">✓</span></button><button class="secondary" data-action="another" ${left === 0 ? 'disabled' : ''}>Another idea <span aria-hidden="true">↻</span></button>`}</div>
+    ${personalMode&&!state.accepted?mealFeedbackMarkup(mealFeedback.find(entry=>entry.mealId===item.id)?.reaction):''}
     <div class="result-foot"><button class="back-button" data-action="details">← Change my preferences</button><span>${state.accepted ? 'Enjoy every bite.' : left ? `${left} more ${left === 1 ? 'idea' : 'ideas'} fit your limits` : 'You’ve seen every match'}</span></div>${!state.accepted && !left ? '<p class="exhausted">Nothing clicked? Change your preferences or <button data-action="reshuffle">revisit these matches</button>.</p>' : ''}<p class="estimate-note">Home-cooking estimates. Prices vary by store and location; preparation times vary.</p>`;
   focusHeading();
 }
@@ -128,6 +131,33 @@ async function acceptMeal(id) {
   showResult();
   return currentResult();
 }
+async function saveMealFeedback(button){
+ const item=state.ranked[state.index];
+ if(!personalMode||savingFeedback||savingChoice||state.accepted||!item)return;
+ const controls=[...flow.querySelectorAll('[data-meal-feedback]')];
+ const status=flow.querySelector('.meal-feedback-status');
+ savingFeedback=true;
+ controls.forEach(control=>control.setAttribute('aria-disabled','true'));
+ status.textContent='Saving feedback…';
+ try{
+  const data=await profileRequest('POST',{mealId:item.id,reaction:button.dataset.mealFeedback},'?feedback=1');
+  mealFeedback=data.feedback;
+  if(flow.contains(button)){
+   controls.forEach(control=>control.setAttribute('aria-pressed',String(control===button)));
+   status.textContent='Feedback saved.';
+  }
+ }catch{
+  if(flow.contains(button))status.textContent='Feedback could not be saved. Tap to retry.';
+ }finally{
+  savingFeedback=false;
+  controls.forEach(control=>control.removeAttribute('aria-disabled'));
+  const current=flow.querySelector('.meal-feedback');
+  if(!flow.contains(button)&&current&&state.ranked[state.index]?.id===item.id){
+   const reaction=mealFeedback.find(entry=>entry.mealId===item.id)?.reaction;
+   current.querySelectorAll('[data-meal-feedback]').forEach(control=>control.setAttribute('aria-pressed',String(control.dataset.mealFeedback===reaction)));
+  }
+ }
+}
 flow.addEventListener('input', event => {
  const key=event.target.dataset.guestSlider;
  if (!key || personalMode) return;
@@ -137,6 +167,7 @@ flow.addEventListener('click', event => {
   pickerTouched = true;
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
+  if(button.dataset.mealFeedback){void saveMealFeedback(button);return;}
   if (button.dataset.sliderStop && !personalMode) {
     const key=button.dataset.sliderStop;state.prefs[key]=updateGuestSlider(flow,key,button.dataset.position);
     flow.querySelector(`[data-guest-slider="${key}"]`).focus({preventScroll:true});
@@ -161,7 +192,8 @@ flow.addEventListener('click', event => {
   if(savingChoice)return;
   if(action==='personal'){state.prefs={...defaults,...mealDefaults(savedProfile)};recommend();}
   if(action==='clear-history'){
-   button.disabled=true;profileRequest('DELETE',undefined,'?history=1').then(()=>{mealHistory=[];showPersonalPicker();}).catch(()=>{button.disabled=false;button.textContent='Could not clear picks. Retry';});
+   if(savingFeedback)return;
+   button.disabled=true;profileRequest('DELETE',undefined,'?history=1').then(()=>{mealHistory=[];mealFeedback=[];showPersonalPicker();}).catch(()=>{button.disabled=false;button.textContent='Could not clear picks. Retry';});
   }
   if (action === 'mood') showMood();
   if (action === 'details') showDetails();
@@ -207,7 +239,7 @@ if (context?.registerTool) {
   signedIn=true;
   document.querySelector('.account-link').textContent='Account';
   document.querySelector('.account-link').href='/settings/';
-  const data=await profileRequest();savedProfile=data.profile;mealHistory=data.history||[];personalMode=true;
+  const data=await profileRequest();savedProfile=data.profile;mealHistory=data.history||[];mealFeedback=data.feedback||[];personalMode=true;
   note.replaceChildren();
   const label=document.createElement('span');
   label.textContent=data.completed?'Your preferences are in. Let’s pick something good.':'One tap to start. Add your usuals in Settings for a closer match.';

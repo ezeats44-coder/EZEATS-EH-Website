@@ -74,3 +74,14 @@ textarea:focus-visible{outline:3px solid #246ad7;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .import-attribution {margin-top:2rem;padding-top:1rem;border-top:1px solid #deded8;font-size:.875rem;line-height:1.6;overflow-wrap:anywhere}.import-attribution p{margin:.4rem 0}.import-attribution a{color:#a93228;text-decoration:underline}
+
+/* Optional taste feedback stays visually secondary to choosing a meal. */
+.meal-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.65rem;font-size:.85rem}
+.meal-feedback button{font:inherit;color:inherit;background:transparent;border:1px solid #d9d4cc;border-radius:999px;padding:.35rem .7rem;min-height:36px;cursor:pointer}
+.meal-feedback button[aria-pressed="true"]{border-color:#e94926;background:#fff0e8}
+.meal-feedback button:focus-visible{outline:2px solid #b73516;outline-offset:2px}
+.meal-feedback button[aria-disabled="true"]{cursor:wait}
+.meal-feedback-heart{color:#b73516;margin-inline-end:.3rem;vertical-align:-.1em;fill:none}
+.meal-feedback button[aria-pressed="true"] .meal-feedback-heart{color:#cf3c1d;fill:currentColor}
+.meal-feedback-status{margin:.35rem 0 0;font-size:.8rem}
+.meal-feedback-status:empty{position:absolute;clip-path:inset(50%)}
