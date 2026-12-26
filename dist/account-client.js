@@ -1,4 +1,16 @@
+import {getLanguage} from './language.js';
 let ready;
+async function localizedClerkOptions(){
+ const locale=getLanguage();
+ const base={signIn:{start:{title:'Sign in to EZEATS EH'}},signUp:{start:{title:'Create your EZEATS EH account'}}};
+ if(locale==='en')return base;
+ try{
+  const module=locale==='fr'?await import('./clerk-locales/fr.js'):await import('./clerk-locales/es.js');
+  const pack=module.default;
+  const titles=locale==='fr'?['Se connecter à EZEATS EH','Créer votre compte EZEATS EH']:['Iniciar sesión en EZEATS EH','Crear tu cuenta EZEATS EH'];
+  return {...pack,signIn:{...pack.signIn,start:{...pack.signIn?.start,title:titles[0]}},signUp:{...pack.signUp,start:{...pack.signUp?.start,title:titles[1]}}};
+ }catch{return base;}
+}
 function script(src,key) {
  return new Promise((resolve,reject)=>{
   const s=document.createElement('script');s.src=src;s.async=true;s.crossOrigin='anonymous';
@@ -16,7 +28,7 @@ export function accountReady() {
   if(!/^[a-z0-9.-]+$/.test(domain))throw new Error('Invalid sign-in configuration.');
   await script(`https://${domain}/npm/@clerk/ui@1/dist/ui.browser.js`);
   await script(`https://${domain}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`,publishableKey);
-  await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor},localization:{signIn:{start:{title:'Sign in to EZEATS EH'}},signUp:{start:{title:'Create your EZEATS EH account'}}},signInUrl:'/account/',signUpUrl:'/account/?create=1',signInForceRedirectUrl:'/settings/?welcome=1',signUpForceRedirectUrl:'/settings/?welcome=1',afterSignOutUrl:'/',appearance:{variables:{colorPrimary:'#e94926',fontFamily:'DM Sans, sans-serif',borderRadius:'12px'}}});
+  await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor},localization:await localizedClerkOptions(),signInUrl:'/account/',signUpUrl:'/account/?create=1',signInForceRedirectUrl:'/settings/?welcome=1',signUpForceRedirectUrl:'/settings/?welcome=1',afterSignOutUrl:'/',appearance:{variables:{colorPrimary:'#e94926',fontFamily:'DM Sans, sans-serif',borderRadius:'12px'}}});
   return window.Clerk;
  })();
 }

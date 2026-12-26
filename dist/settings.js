@@ -1,3 +1,5 @@
+import {getLanguage} from './language.js';
+import {translate} from './translations.js';
 import {fieldHeading,bindFieldHelp} from './field-help.js';
 import {accountReady,profileRequest} from './account-client.js';
 import {setupSections as sections,validateProfile} from './profile-schema.js';
@@ -46,7 +48,7 @@ async function action(name){
  try{
   if(name==='skip'){collect();lock(true);await profileRequest('PUT',{profile,completed:true});dirty=false;location.assign('/');}
   if(name==='account'){const c=await accountReady();c.openUserProfile();}
-  if(name==='signout'){if(dirty&&!confirm('Leave without saving your changes?'))return;dirty=false;await (await accountReady()).signOut({redirectUrl:'/'});}
+  if(name==='signout'){if(dirty&&!confirm(translate('Leave without saving your changes?',getLanguage())))return;dirty=false;await (await accountReady()).signOut({redirectUrl:'/'});}
  }catch(e){message.textContent=e.message;lock(false);}
 }
 document.querySelector('#cancel-clear').onclick=()=>document.querySelector('#clear-dialog').close();
